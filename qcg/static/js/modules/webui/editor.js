@@ -7,7 +7,7 @@ import * as Render from './render.js'
 import * as Log from './log.js'
 import * as Util from './util.js'
 
-import * as QuizGen from '/js/modules/quizgen/base.js'
+import * as QuizComp from '/js/modules/quizcomp/base.js'
 
 const OUTPUT_QUESTION_FORMATS = [
     'html',
@@ -167,7 +167,7 @@ function saveAndCompile(format = undefined) {
                 return;
             }
 
-            return QuizGen.Project.compile(compileTarget, Array.from(formats))
+            return QuizComp.Project.compile(compileTarget, Array.from(formats))
                 .then(function(result) {
                     for (const [format, data] of Object.entries(result)) {
                         let outputRelpath = `${compileTarget}::${format}`;
@@ -203,10 +203,10 @@ function _save(relpath) {
         return Promise.resolve(undefined);
     }
 
-    let text = element.qgg.editor.getValue();
+    let text = element.qcg.editor.getValue();
     let contentB64 = Util.textToB64String(text);
 
-    return QuizGen.Project.saveFile(relpath, contentB64);
+    return QuizComp.Project.saveFile(relpath, contentB64);
 }
 
 function createOutputTab(component, params) {

@@ -3,8 +3,8 @@ import importlib.resources
 import mimetypes
 import re
 
-import qgg.common
-import qgg.static
+import qcg.common
+import qcg.static
 
 """
 Handler funcs are functions for handling the core of an API request.
@@ -47,12 +47,12 @@ def static(handler, path, project_dir, **kwargs):
     return _serve_file(static_path, "static path not found: '%s'." % (path), **kwargs)
 
 def _serve_file(path, not_found_message = None, **kwargs):
-    if (not importlib.resources.files(qgg.static).joinpath(path).is_file()):
+    if (not importlib.resources.files(qcg.static).joinpath(path).is_file()):
         if (not_found_message is None):
             not_found_message = "path not found: '%s'." % (path)
         return "404 %s" % not_found_message, http.HTTPStatus.NOT_FOUND, None
 
-    data = importlib.resources.files(qgg.static).joinpath(path).read_bytes()
+    data = importlib.resources.files(qcg.static).joinpath(path).read_bytes()
 
     code = http.HTTPStatus.OK
     headers = {}

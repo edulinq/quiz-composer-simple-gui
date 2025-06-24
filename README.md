@@ -1,6 +1,6 @@
-# Quiz Generator Simple GUI
+# Quiz Composer Simple GUI
 
-A simple and self-contained server and web GUI for the [Quiz Generator](https://github.com/edulinq/quizgen).
+A simple and self-contained server and web GUI for the [Quiz Composer](https://github.com/edulinq/quiz-composer).
 
 Sample quizzes that demonstrate all question types are available
 [in the CSE Cracks course](https://github.com/eriq-augustine/cse-cracks-course/tree/main/quizzes).
@@ -37,12 +37,12 @@ pip3 install .
 ### PDF Files
 
 To compile PDF files,
-see the [QuizGen documentation](https://github.com/edulinq/quizgen?tab=readme-ov-file#pdf-files).
+see the [Quiz Composer documentation](https://github.com/edulinq/quiz-composer?tab=readme-ov-file#pdf-files).
 
 ### Math Equations in HTML
 
 To output equations in HTML documents (which includes Canvas),
-see the [QuizGen documentation](https://github.com/edulinq/quizgen?tab=readme-ov-file#math-equations-in-html).
+see the [Quiz Composer documentation](https://github.com/edulinq/quiz-composer?tab=readme-ov-file#math-equations-in-html).
 
 ## Usage
 
@@ -50,11 +50,11 @@ see the [QuizGen documentation](https://github.com/edulinq/quizgen?tab=readme-ov
 
 To use this project, you first need to start the web server and then navigate to the web page.
 
-To start the server, use the `qgg.cli.server` Python module and point it to your QuizGen project.
+To start the server, use the `qcg.cli.server` Python module and point it to your Quiz Composer project.
 For example, to point to the sample quiz mentioned above, we could do
 (assuming we already downloaded the example repository):
 ```sh
-python3 -m qgg.cli.server cse-cracks-course/quizzes/regex
+python3 -m qcg.cli.server cse-cracks-course/quizzes/regex
 ```
 
 This should open a web browser to our editor,
@@ -64,7 +64,7 @@ but if not we can navigate to the page manually at;
 You can change the port and other settings on the command line.
 Use the `--help` flag to see all the options:
 ```sh
-python3 -m qgg.cli.server --help
+python3 -m qcg.cli.server --help
 ```
 
 ### Web

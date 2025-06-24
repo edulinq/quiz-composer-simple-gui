@@ -3,7 +3,7 @@ import * as Editor from './editor.js'
 import * as Log from './log.js'
 import * as Render from './render.js'
 
-import * as QuizGen from '/js/modules/quizgen/base.js'
+import * as QuizComp from '/js/modules/quizcomp/base.js'
 
 function init() {
 }
@@ -11,7 +11,7 @@ function init() {
 function load() {
     Common.loadingStart();
 
-    QuizGen.Project.fetch()
+    QuizComp.Project.fetch()
         .then(function(result) {
             let container = document.querySelector('.file-manager');
             Render.fileTree(container, result.tree, handleFileClick);
@@ -29,7 +29,7 @@ function load() {
 function loadFile(relpath) {
     Common.loadingStart('.editor-area');
 
-    QuizGen.Project.fetchFile(relpath)
+    QuizComp.Project.fetchFile(relpath)
         .then(function(result) {
             openEditor(relpath, result);
         })

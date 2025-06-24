@@ -3,7 +3,7 @@ import http
 import logging
 import re
 
-import qgg
+import qcg
 
 API_PREFIX = '/api/v01'
 ENCODING = 'utf-8'
@@ -60,7 +60,7 @@ def _call_api_handler(handler_func, endpoint, handler, path, project_dir, **kwar
 
     # At this point, mark in the header that the full body should be read.
     # Some errors may not have a JSON body, but we have full content that may have a message.
-    headers['qgg-body'] = True
+    headers['qcg-body'] = True
 
     return payload, code, headers
 
@@ -76,5 +76,5 @@ def wrap_api_response(data, code, endpoint, message = None, success = True):
         'message': message,
         'endpoint': endpoint,
         'content': data,
-        'server-version': qgg.__version__,
+        'server-version': qcg.__version__,
     }

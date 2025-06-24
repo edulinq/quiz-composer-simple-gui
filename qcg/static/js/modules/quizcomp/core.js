@@ -2,23 +2,23 @@ const API_VESION = 'v01';
 
 async function resolveAPIResponse(response) {
     // Check if we should read the full body.
-    let readBody = response.headers.get('qgg-body') ?? false;
+    let readBody = response.headers.get('qcg-body') ?? false;
 
     if (!response.ok && !readBody) {
         console.error("API returned an error.", response);
-        return Promise.reject('QuizGen API returned an error.');
+        return Promise.reject('QuizComp API returned an error.');
     }
 
     let body = await response.json();
     if (!body.success) {
-        return Promise.reject(`QuizGen API call failed: '${body.message}'.`);
+        return Promise.reject(`QuizComp API call failed: '${body.message}'.`);
     }
 
     return Promise.resolve(body.content);
 }
 
 async function resolveAPIError(response) {
-    console.error("Failed to send API request to QuizGen.");
+    console.error("Failed to send API request to QuizComp.");
     console.error(response);
 
     if (!response.text) {

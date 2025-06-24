@@ -4,9 +4,9 @@ import sys
 import time
 import webbrowser
 
-import quizgen.args
+import quizcomp.args
 
-import qgg.server
+import qcg.server
 
 def run_cli(base_dir = None, port = None, no_browser = None, **kwargs):
     if (not os.path.isdir(base_dir)):
@@ -22,7 +22,7 @@ def run_cli(base_dir = None, port = None, no_browser = None, **kwargs):
         browser_open_process.start()
 
     try:
-        qgg.server.run(base_dir, port = port)
+        qcg.server.run(base_dir, port = port)
     finally:
         server_done_queue.put(True)
 
@@ -53,14 +53,14 @@ def main():
     return run_cli(**vars(args))
 
 def _get_parser():
-    parser = quizgen.args.Parser(description = "Start the webserver for the Quiz Generator.")
+    parser = quizcomp.args.Parser(description = "Start the webserver for the Quiz Composer.")
 
     parser.add_argument('base_dir', metavar = 'PROJECT_DIR',
         action = 'store', type = str, nargs = '?', default = '.',
-        help = 'The base directory for the quizgen project the GUI will open (default: %(default)s)')
+        help = 'The base directory for the quizcomp project the GUI will open (default: %(default)s)')
 
     parser.add_argument('--port', dest = 'port',
-        action = 'store', type = int, default = qgg.server.DEFAULT_PORT,
+        action = 'store', type = int, default = qcg.server.DEFAULT_PORT,
         help = 'The port to start the server on (default: %(default)s)')
 
     parser.add_argument('--no-browser', dest = 'no_browser',

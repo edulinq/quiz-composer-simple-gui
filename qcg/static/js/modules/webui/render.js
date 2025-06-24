@@ -106,7 +106,7 @@ function codeEditor(relpath, container, filename, mime, text, readonly) {
         'readOnly': readonly,
     });
 
-    container.qgg = {
+    container.qcg = {
         editor: editor,
     };
 }

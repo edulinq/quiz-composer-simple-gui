@@ -32,13 +32,13 @@ dynamic = [
 ]
 
 [tool.setuptools.dynamic]
-version = {attr = "qgg.__version__"}
+version = {attr = "qcg.__version__"}
 dependencies = {file = ["requirements.txt"]}
 optional-dependencies = {dev = {file = ["requirements-dev.txt"]}}
 
 [project.urls]
-Homepage = "https://github.com/edulinq/quizgen-simple-gui"
-Repository = "https://github.com/edulinq/quizgen-simple-gui"
+Homepage = "https://github.com/edulinq/quiz-composer-simple-gui"
+Repository = "https://github.com/edulinq/quiz-composer-simple-gui"
 
 [tool.setuptools]
 include-package-data = true
@@ -48,5 +48,5 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["qgg*"]
+include = ["qcg*"]
 namespaces = true

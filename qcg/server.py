@@ -6,27 +6,27 @@ import os
 import re
 import urllib.parse
 
-import qgg.common
-import qgg.handlers
-import qgg.project
+import qcg.common
+import qcg.handlers
+import qcg.project
 
 DEFAULT_PORT = 12345
 
 ROUTES = [
-    (r'^/$', qgg.handlers.redirect('/static/index.html')),
-    (r'^/index.html$', qgg.handlers.redirect('/static/index.html')),
-    (r'^/static$', qgg.handlers.redirect('/static/index.html')),
-    (r'^/static/$', qgg.handlers.redirect('/static/index.html')),
+    (r'^/$', qcg.handlers.redirect('/static/index.html')),
+    (r'^/index.html$', qcg.handlers.redirect('/static/index.html')),
+    (r'^/static$', qcg.handlers.redirect('/static/index.html')),
+    (r'^/static/$', qcg.handlers.redirect('/static/index.html')),
 
-    (r'^/favicon.ico$', qgg.handlers.redirect('/static/favicon.ico')),
+    (r'^/favicon.ico$', qcg.handlers.redirect('/static/favicon.ico')),
 
-    (r'^/static/', qgg.handlers.static),
-    (r'^/js/', qgg.handlers.rewrite_prefix('^/js/', '/static/js/')),
+    (r'^/static/', qcg.handlers.static),
+    (r'^/js/', qcg.handlers.rewrite_prefix('^/js/', '/static/js/')),
 
-    qgg.common.build_api_route('project/compile', qgg.project.compile),
-    qgg.common.build_api_route('project/fetch', qgg.project.fetch),
-    qgg.common.build_api_route('project/file/fetch', qgg.project.fetch_file),
-    qgg.common.build_api_route('project/file/save', qgg.project.save_file),
+    qcg.common.build_api_route('project/compile', qcg.project.compile),
+    qcg.common.build_api_route('project/fetch', qcg.project.fetch),
+    qcg.common.build_api_route('project/file/fetch', qcg.project.fetch_file),
+    qcg.common.build_api_route('project/file/save', qcg.project.save_file),
 ]
 
 def run(project_dir, port = DEFAULT_PORT):
@@ -104,7 +104,7 @@ class _handler(http.server.BaseHTTPRequestHandler):
             headers['Content-Type'] = 'application/json'
 
         if (isinstance(payload, str)):
-            payload = payload.encode(qgg.common.ENCODING)
+            payload = payload.encode(qcg.common.ENCODING)
 
         if (payload is not None):
             headers['Content-Length'] = len(payload)
@@ -128,7 +128,7 @@ class _handler(http.server.BaseHTTPRequestHandler):
     def _route(self, path, params):
         path = path.strip()
 
-        target = qgg.handlers.not_found
+        target = qcg.handlers.not_found
         for (regex, handler_func) in ROUTES:
             if (re.search(regex, path) is not None):
                 target = handler_func
@@ -159,7 +159,7 @@ class _handler(http.server.BaseHTTPRequestHandler):
 
     def _get_post_data(self):
         length = int(self.headers['Content-Length'])
-        payload = self.rfile.read(length).decode(qgg.common.ENCODING)
+        payload = self.rfile.read(length).decode(qcg.common.ENCODING)
 
         try:
             request = json.loads(payload)

@@ -2,19 +2,19 @@ import http
 import mimetypes
 import os
 
-import quizgen.constants
-import quizgen.converter.convert
-import quizgen.katex
-import quizgen.latex
-import quizgen.pdf
-import quizgen.project
-import quizgen.question.base
-import quizgen.quiz
-import quizgen.util.dirent
-import quizgen.util.file
-import quizgen.util.json
+import quizcomp.constants
+import quizcomp.converter.convert
+import quizcomp.katex
+import quizcomp.latex
+import quizcomp.pdf
+import quizcomp.project
+import quizcomp.question.base
+import quizcomp.quiz
+import quizcomp.util.dirent
+import quizcomp.util.file
+import quizcomp.util.json
 
-import qgg.util.dirent
+import qcg.util.dirent
 
 # Compiled output filename extensions will take the value of the format if not overwritten here.
 OVERRIDE_EXTENSIONS = {
@@ -22,16 +22,16 @@ OVERRIDE_EXTENSIONS = {
 }
 
 def fetch(handler, path, project_dir, **kwargs):
-    tree = qgg.util.dirent.tree(project_dir)
+    tree = qcg.util.dirent.tree(project_dir)
     _augment_tree(tree, project_dir)
 
     data = {
-        'project': quizgen.project.Project.from_path(project_dir).to_pod(),
+        'project': quizcomp.project.Project.from_path(project_dir).to_pod(),
         'tree': tree,
         'dirname': os.path.basename(project_dir),
         'supportedFeatures': {
-            'pdf': quizgen.latex.is_available(),
-            'htmlEquations': quizgen.katex.is_available(),
+            'pdf': quizcomp.latex.is_available(),
+            'htmlEquations': quizcomp.katex.is_available(),
         },
     }
 
@@ -52,7 +52,7 @@ def save_file(handler, path, project_dir, relpath = None, content = None, **kwar
     if (content is None):
         return "Missing 'content'.", http.HTTPStatus.BAD_REQUEST, None
 
-    quizgen.util.file.from_base64(content, file_path)
+    quizcomp.util.file.from_base64(content, file_path)
 
     data = {
         'relpath': relpath,
@@ -113,7 +113,7 @@ def _resolve_relpath(project_dir, relpath):
     return os.path.abspath(os.path.join(project_dir, relpath))
 
 def _create_api_file(path, relpath):
-    content = quizgen.util.file.to_base64(path)
+    content = quizcomp.util.file.to_base64(path)
     mime, _ = mimetypes.guess_type(path)
     filename = os.path.basename(path)
 
@@ -126,7 +126,7 @@ def _create_api_file(path, relpath):
 
 def _augment_tree(root, parent_real_path, parent_relpath = None):
     """
-    Augment the basic file tree with project/quizgen information.
+    Augment the basic file tree with project/quizcomp information.
     """
 
     if (root is None):
@@ -182,51 +182,51 @@ def _augment_tree(root, parent_real_path, parent_relpath = None):
 
 def _guess_object_type(path):
     """
-    Given a path a to JSON file, guess what type of QuizGen object it represents.
-    Will return either on of quizgen.constants.JSON_OBJECT_TYPES or None.
+    Given a path a to JSON file, guess what type of QuizComp object it represents.
+    Will return either on of quizcomp.constants.JSON_OBJECT_TYPES or None.
     """
 
-    data = quizgen.util.json.load_path(path)
+    data = quizcomp.util.json.load_path(path)
 
     # First, look at the 'type' field.
     type = data.get('type', None)
-    if (type in quizgen.constants.JSON_OBJECT_TYPES):
+    if (type in quizcomp.constants.JSON_OBJECT_TYPES):
         return type
 
     # Try to guess based on other attributes.
 
     if ('title' in data):
-        return quizgen.constants.TYPE_QUIZ
+        return quizcomp.constants.TYPE_QUIZ
 
     if ('question_type' in data):
-        return quizgen.constants.TYPE_QUESTION
+        return quizcomp.constants.TYPE_QUESTION
 
     return None
 
 def _compile(path, format):
     type = _guess_object_type(path)
     if (type is None):
-        return "Unable to determine type of QuizGen object.", False
+        return "Unable to determine type of QuizComp object.", False
 
-    if (type not in [quizgen.constants.TYPE_QUIZ, quizgen.constants.TYPE_QUESTION]):
+    if (type not in [quizcomp.constants.TYPE_QUIZ, quizcomp.constants.TYPE_QUESTION]):
         return f"Only quiz and questions can be compiled, found '{type}'.", False
 
     base_name = type
 
-    if (type == quizgen.constants.TYPE_QUIZ):
+    if (type == quizcomp.constants.TYPE_QUIZ):
 
         if (format == 'pdf'):
             content, base_name = _make_pdf(path)
         else:
-            quiz = quizgen.quiz.Quiz.from_path(path)
+            quiz = quizcomp.quiz.Quiz.from_path(path)
             base_name = quiz.title
 
             variant = quiz.create_variant()
 
-            content = quizgen.converter.convert.convert_variant(variant, format = format)
+            content = quizcomp.converter.convert.convert_variant(variant, format = format)
     else:
-        question = quizgen.question.base.Question.from_path(path)
-        content = quizgen.converter.convert.convert_question(question, format = format)
+        question = quizcomp.question.base.Question.from_path(path)
+        content = quizcomp.converter.convert.convert_question(question, format = format)
 
         if (question.name != ''):
             base_name = question.name
@@ -238,14 +238,14 @@ def _compile(path, format):
     data = {
         'filename': name,
         'mime': mime,
-        'content': quizgen.util.encoding.to_base64(content),
+        'content': quizcomp.util.encoding.to_base64(content),
     }
 
     return data, True
 
 def _make_pdf(path):
-    temp_dir = quizgen.util.dirent.get_temp_path('qgg-pdf-')
-    quiz, _, _ = quizgen.pdf.make_with_path(path, skip_key = True, base_out_dir = temp_dir)
+    temp_dir = quizcomp.util.dirent.get_temp_path('qcg-pdf-')
+    quiz, _, _ = quizcomp.pdf.make_with_path(path, skip_key = True, base_out_dir = temp_dir)
 
     out_path = os.path.join(temp_dir, quiz.title, f"{quiz.title}.pdf")
     if (not os.path.isfile(out_path)):
