@@ -1,3 +1,5 @@
+# TEST
+TEST = '''
 import http
 import mimetypes
 import os
@@ -255,3 +257,4 @@ def _make_pdf(path):
         data = file.read()
 
     return data, quiz.title
+'''

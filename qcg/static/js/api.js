@@ -1,4 +1,34 @@
-const API_VESION = 'v01';
+const API_VERSION = 'v02';
+
+function init_client() {
+    return sendRequest('init');
+}
+
+function compile(path, formats = []) {
+    return sendRequest('compile/file', {
+        'posix_path': path,
+        'formats': formats,
+    });
+}
+
+function listDir(path) {
+    return sendRequest('dirent/listdir', {
+        'posix_path': path,
+    });
+}
+
+function readFile(path) {
+    return sendRequest('dirent/readfile', {
+        'posix_path': path,
+    });
+}
+
+function writeFile(path, contentsB64) {
+    return sendRequest('dirent/writefile', {
+        'posix_path': path,
+        'contents': contentsB64,
+    });
+}
 
 async function resolveAPIResponse(response) {
     // Check if we should read the full body.
@@ -31,16 +61,8 @@ async function resolveAPIError(response) {
     return Promise.reject(body);
 }
 
-function sendRequest({
-        endpoint = undefined,
-        payload = {},
-        override_email = undefined, override_cleartext = undefined,
-        }) {
-    if (!endpoint) {
-        throw new Error("Endpoint not specified.")
-    }
-
-    let url = `/api/${API_VESION}/${endpoint}`;
+function sendRequest(endpoint, payload = {}) {
+    let url = `/api/${API_VERSION}/${endpoint}`;
 
     let body = JSON.stringify(payload);
 
@@ -53,5 +75,13 @@ function sendRequest({
 }
 
 export {
-    sendRequest,
+    API_VERSION,
+
+    init_client,
+
+    compile,
+
+    listDir,
+    readFile,
+    writeFile,
 }

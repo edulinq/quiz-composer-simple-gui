@@ -1,0 +1,32 @@
+import * as api from './api.js';
+
+import * as edq from '/static/vendor/edq/js/edq.min.mjs';
+
+class DirListing extends edq.render.dirlisting.DirListing {
+    constructor(root, clickHandler) {
+        super({
+            root: root,
+            listDirFunc: DirListing.listDirWithAPI,
+            readFileFunc: DirListing.readFileWithAPI,
+            fileClickHandler: clickHandler,
+        });
+    }
+
+    static listDirWithAPI(path) {
+        return api.listDir(path).then(function(rawDirents) {
+            return rawDirents.map(function(rawDirent) {
+                return new edq.render.dirlisting.Dirent(rawDirent.name, rawDirent.type);
+            });
+        });
+    }
+
+    static readFileWithAPI(path) {
+        return api.readFile(path).then(function(contents) {
+            return contents;
+        });
+    }
+}
+
+export {
+    DirListing
+}

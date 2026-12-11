@@ -1,42 +1,71 @@
 import http
+import http.server
 import importlib.resources
 import mimetypes
 import re
+import typing
 
-import qcg.common
+import qcg.model
 import qcg.static
 
-"""
-Handler funcs are functions for handling the core of an API request.
-Not to be confused with HTTPHandlers (which handle the low-level HTTP work).
+def not_found(
+        handler: http.server.BaseHTTPRequestHandler,
+        path: str,
+        base_dir: str,
+        **kwargs: typing.Any) -> typing.Union[qcg.model.HandlerResult, None]:
+    """ A general handler for a 404. """
 
-Handler funcs should take as arguments: (http handler, http (url) path, project dir, **kwargs).
-Handler funcs should return: (payload, http code (int), headers (dict)).
-Any return value can be None and it will be defaulted.
-"""
+    return qcg.model.HandlerResult(
+        payload = f"404 route not found: '{path}'.",
+        status = http.HTTPStatus.NOT_FOUND,
+    )
 
-def not_found(handler, path, project_dir, **kwargs):
-    return "404 route not found: '%s'." % (path), http.HTTPStatus.NOT_FOUND, None
+def redirect(target: str) -> qcg.model.HandlerFunction:
+    """ Create a handler function for redirection (permanent) . """
 
-def redirect(target):
-    def handler_func(handler, path, project_dir, **kwargs):
-        return None, http.HTTPStatus.MOVED_PERMANENTLY, {'Location': target}
+    def _handler_func(
+            handler: http.server.BaseHTTPRequestHandler,
+            path: str,
+            base_dir: str,
+            **kwargs: typing.Any) -> typing.Union[qcg.model.HandlerResult, None]:
+        return qcg.model.HandlerResult(
+            status = http.HTTPStatus.MOVED_PERMANENTLY,
+            headers = {
+                'Location': target,
+            },
+        )
 
-    return handler_func
+    return _handler_func
 
-def rewrite_prefix(prefix, target):
+def rewrite_prefix(prefix: str, target: str) -> qcg.model.HandlerFunction:
     """
-    Rewrite a path's prefix and redirect to that.
+    Create a handler function that rewrites a path's prefix and redirect to that.
     """
 
-    def handler_func(handler, path, project_dir, **kwargs):
+    def _handler_func(
+            handler: http.server.BaseHTTPRequestHandler,
+            path: str,
+            base_dir: str,
+            **kwargs: typing.Any) -> typing.Union[qcg.model.HandlerResult, None]:
         path = re.sub(prefix, target, path)
-        return None, http.HTTPStatus.MOVED_PERMANENTLY, {'Location': path}
+        return qcg.model.HandlerResult(
+            status = http.HTTPStatus.MOVED_PERMANENTLY,
+            headers = {
+                'Location': path,
+            },
+        )
 
-    return handler_func
+    return _handler_func
 
-# Get a static (bundled) file.
-def static(handler, path, project_dir, **kwargs):
+def static(
+        handler: http.server.BaseHTTPRequestHandler,
+        path: str,
+        base_dir: str,
+        **kwargs: typing.Any) -> typing.Union[qcg.model.HandlerResult, None]:
+    """
+    Handle serving a static (bundled) file.
+    """
+
     # Note that the path is currently a URL path, and therefore separated with slashes.
     parts = path.strip().split('/')
 
@@ -44,13 +73,20 @@ def static(handler, path, project_dir, **kwargs):
     # importlib requires paths to use a '/' path seperator.
     static_path = '/'.join(parts[2:])
 
-    return _serve_file(static_path, "static path not found: '%s'." % (path), **kwargs)
+    return _serve_file(static_path, f"static path not found: '{path}'.", **kwargs)
 
-def _serve_file(path, not_found_message = None, **kwargs):
+def _serve_file(path: str, not_found_message: typing.Union[str, None] = None, **kwargs: typing.Any) -> typing.Union[qcg.model.HandlerResult, None]:
+    """
+    Serve a file from a path.
+    """
+
     if (not importlib.resources.files(qcg.static).joinpath(path).is_file()):
         if (not_found_message is None):
-            not_found_message = "path not found: '%s'." % (path)
-        return "404 %s" % not_found_message, http.HTTPStatus.NOT_FOUND, None
+            not_found_message = f"path not found: '{path}'."
+        return qcg.model.HandlerResult(
+            payload = f"404 {not_found_message}",
+            status = http.HTTPStatus.NOT_FOUND,
+        )
 
     data = importlib.resources.files(qcg.static).joinpath(path).read_bytes()
 
@@ -59,6 +95,10 @@ def _serve_file(path, not_found_message = None, **kwargs):
 
     mime_info = mimetypes.guess_type(path)
     if (mime_info is not None):
-        headers['Content-Type'] = mime_info[0]
+        headers['Content-Type'] = str(mime_info[0])
 
-    return data, code, headers
+    return qcg.model.HandlerResult(
+        payload = data,
+        status = code,
+        headers = headers,
+    )

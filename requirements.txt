@@ -1,1 +1,2 @@
-edq-quizcomp>=0.4.0
+edq-quizcomp>=1.0.1,==1.*
+edq-utils>=1.1.0,==1.*

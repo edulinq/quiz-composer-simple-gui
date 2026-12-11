@@ -2,79 +2,89 @@ import functools
 import http
 import logging
 import re
+import typing
 
 import qcg
+import qcg.model
 
-API_PREFIX = '/api/v01'
+API_PREFIX = '/api/v02'
 ENCODING = 'utf-8'
 
-def build_api_route(endpoint, handler_func):
+_logger = logging.getLogger(__name__)
+
+def build_api_route(endpoint: str, handler_func: qcg.model.HandlerFunction) -> qcg.model.Route:
     """
     Build a route (regex, func) for an API endpoint.
     The func should be a standard handler func and will be wrapped via wrap_api_handler().
     """
 
-    regex = rf'^{API_PREFIX}/{endpoint}$'
+    pattern = re.compile(rf'^{API_PREFIX}/{endpoint}$')
     handler_func = wrap_api_handler(handler_func, endpoint)
 
-    return (regex, handler_func)
+    return qcg.model.Route(pattern, handler_func)
 
-def wrap_api_handler(handler_func, endpoint):
+def wrap_api_handler(handler_func: qcg.model.HandlerFunction, endpoint: str) -> qcg.model.HandlerFunction:
     """
     Wrap a handler func intended for an API endpoint.
     """
 
     return functools.partial(_call_api_handler, handler_func, endpoint)
 
-def _call_api_handler(handler_func, endpoint, handler, path, project_dir, **kwargs):
-    payload = None
-    code = http.HTTPStatus.OK
-    headers = {}
+def _call_api_handler(
+        handler_func: qcg.model.HandlerFunction,
+        endpoint: str,
+        handler: http.server.BaseHTTPRequestHandler,
+        path: str,
+        base_dir: str,
+        **kwargs: typing.Any,
+        ) -> typing.Union[qcg.model.HandlerResult, None]:
+    result = qcg.model.HandlerResult()
     message = None
 
     try:
-        result = handler_func(handler, path, project_dir, **kwargs)
-        if (result is None):
+        raw_result = handler_func(handler, path, base_dir, **kwargs)
+        if (raw_result is None):
             return None
 
-        payload, code, headers = result
+        result = raw_result
     except Exception as ex:
-        logging.error("Error when handling API endpoint '%s'.", endpoint, exc_info = ex)
-        code = http.HTTPStatus.INTERNAL_SERVER_ERROR
+        _logger.error("Error when handling API endpoint '%s'.", endpoint, exc_info = ex)
+        result.status = http.HTTPStatus.INTERNAL_SERVER_ERROR
         message = str(ex)
 
-    # Deal with defaults.
-
-    if (code is None):
-        code = http.HTTPStatus.OK
-
-    # API functions can send a message in the payload spot if the code is not OK.
-    if ((code != http.HTTPStatus.OK) and (isinstance(payload, str))):
-        message = payload
-        payload = None
-
-    if (headers is None):
-        headers = {}
-
-    payload = wrap_api_response(payload, code, endpoint, message = message)
+    wrap_api_response(result, endpoint, message = message)
 
     # At this point, mark in the header that the full body should be read.
     # Some errors may not have a JSON body, but we have full content that may have a message.
-    headers['qcg-body'] = True
+    result.headers['qcg-body'] = 'true'
 
-    return payload, code, headers
+    return result
 
-def wrap_api_response(data, code, endpoint, message = None, success = True):
+def wrap_api_response(
+        result: qcg.model.HandlerResult,
+        endpoint: str,
+        message: typing.Union[str, None] = None,
+        success: bool = True,
+        ) -> None:
     """
-    Wrap all API responses the same.
+    Wrap all API responses with additional information.
     """
 
-    success = (success and (code == http.HTTPStatus.OK))
+    success = (success and (result.status == http.HTTPStatus.OK))
 
-    return {
+    # API handler functions can send a message in the payload spot if the code is not OK.
+    if ((result.status != http.HTTPStatus.OK) and (isinstance(result.payload, str))):
+        if (message is None):
+            message = result.payload
+        else:
+            message += ' ' + result.payload
+
+        result.payload = None
+
+    result.payload = {
         'success': success,
         'message': message,
         'endpoint': endpoint,
-        'content': data,
+        'content': result.payload,
         'server-version': qcg.__version__,
     }

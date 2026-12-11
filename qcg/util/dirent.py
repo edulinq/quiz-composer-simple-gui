@@ -1,6 +1,7 @@
 import mimetypes
 import os
 
+# TEST - Remove
 def tree(base_dir):
     """
     Create a file tree by recursively descending a file structure.

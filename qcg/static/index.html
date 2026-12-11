@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html class='no-brightness-selection' lang='en-US'>
     <head>
-        <meta charset='utf-8'>
+        <meta charset='utf-8'/>
+        <meta name='viewport' content='initial-scale=1, width=device-width, viewport-fit=cover'>
+        <meta name='color-scheme' content='dark light'>
 
-        <link rel='stylesheet' type='text/css' href='/static/css/vendor/normalize.css'>
-        <link rel='stylesheet' type='text/css' href='/static/css/style.css'>
+        <title>Quiz Composer Simple GUI</title>
+
+        <link rel='icon' href='/static/vendor/edq/images/favicon.png'>
 
         <!-- Ace Code Editor -->
         <script type='text/javascript' src='/static/vendor/ace/ace.js' charset='utf-8'></script>
@@ -22,21 +25,47 @@
         <script type='text/javascript' src='/static/vendor/jquery/jquery-3.7.1.min.js' charset='utf-8'></script>
         <script type='text/javascript' src='/static/vendor/goldenlayout/goldenlayout.min.js' charset='utf-8'></script>
 
+        <link rel='stylesheet' type='text/css' href='/static/vendor/edq/css/edq.css'>
+        <link rel='stylesheet' type='text/css' href='/static/css/style.css'>
+
         <script type='module' src='/static/js/main.js'></script>
     </head>
     <body>
-        <div class='page'>
+        <div class='page theme-primary'>
             <div class='header'>
-                <h1>Quiz Composer</h1>
-            </div>
-            <div class='work-area'>
-                <div class='file-manager'>
+                <div class='site-header theme-accent'>
+                    <div class='site-branding'>
+                        <span>Quiz Composer - Simple GUI</span>
+                    </div>
+                    <nav class='site-nav'>
+                    </nav>
+                    <div class='site-context'>
+                        <div class='brightmode-toggle'>
+                            <icon class='icon-placeholder icon-button selector lightmode lightmode-only' name='moon'>Toggle Light Mode</icon>
+                            <icon class='icon-placeholder icon-button selector darkmode darkmode-only' name='sun'>Toggle Dark Mode</icon>
+                        </div>
+                    </div>
                 </div>
-                <div class='editor-area'>
-                    <div class='editor-controls'>
-                    </div>
-                    <div class='editor'>
-                    </div>
+            </div>
+
+            <div class='page-content'>
+                <div class='dirlisting-container'>
+                </div>
+
+                <div class='editor-container'>
+                </div>
+            </div>
+
+            <div class='footer theme-accent'>
+                <div class='left'>
+                    <span>©2026 EduLinq</span>
+                </div>
+                <div class='middle'>
+                </div>
+                <div class='right'>
+                    <a href='https://github.com/edulinq/quiz-composer-simple-gui' aria-label='See our work on GitHub'>
+                        <icon class='icon-placeholder' name='github'>See our work on GitHub</icon>
+                    </a>
                 </div>
             </div>
         </div>

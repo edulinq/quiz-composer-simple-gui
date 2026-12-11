@@ -1,3 +1,39 @@
+.page-content {
+    width: calc(100svw - 2rem);
+    padding: 1rem;
+
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 1rem;
+}
+
+.dirlisting-container {
+    width: 30rem;
+}
+
+.edq-dir-listing {
+    height: 100%;
+    width: 100%;
+}
+
+.editor-container {
+    width: calc(100svw - 33rem);
+}
+
+.editor {
+    height: 100%;
+    width: 100%;
+}
+
+.editor .file,
+.editor .file > * {
+    height: 100%;
+    width: 100%;
+}
+
+/* TEST
 html,
 body {
     height: 100dvh;
@@ -127,8 +163,6 @@ html {
     }
 }
 
-/* File Tree - BEGIN */
-
 .file-tree {
     cursor: pointer;
     font-family: monospace;
@@ -166,10 +200,6 @@ html {
 .file-tree .file-tree-file.file-tree-file-application[data-mime='application/pdf'] {
     list-style-type: '🖺 '
 }
-
-/* File Tree - END */
-
-/* Code Editor - BEGIN */
 
 .code-editor {
     position: relative;
@@ -211,5 +241,4 @@ html {
 .file.html-wrap .html-wrap-controls button {
     height: 2em;
 }
-
-/* Code Editor - END */
+TEST */
