@@ -2,9 +2,6 @@ import * as api from './api.js';
 
 import * as edq from '/static/vendor/edq/js/edq.min.mjs';
 
-// TEST
-// import * as Render from './render.js'
-
 const SOURCE_FORMAT = '__source__';
 
 const MIME_PREFIX_IMG = ['image'];
@@ -27,28 +24,18 @@ const EXTENSION_TO_ACE_MODE = {
     '.tex': 'latex',
 };
 
-// TEST
-
-const OUTPUT_QUESTION_FORMATS = [
-    'html',
-    'canvas',
-    'json',
-    'tex',
+const FORMAT_OPTIONS_EMPTY = [
+    SOURCE_FORMAT,
 ];
 
-const OUTPUT_QUIZ_FORMATS = OUTPUT_QUESTION_FORMATS.concat([
+const FORMAT_OPTIONS_FULL = FORMAT_OPTIONS_EMPTY.concat([
+    'markdown',
+    'json',
+    'html',
+    'canvas',
+    'tex',
     'pdf',
 ]);
-
-const OUTPUT_EMPTY_OPTION = ['-', ''];
-
-const OUTPUT_OPTIONS = {
-    'quiz': [OUTPUT_EMPTY_OPTION].concat(OUTPUT_QUIZ_FORMATS.map((format) => [format, format])),
-    'question': [OUTPUT_EMPTY_OPTION].concat(OUTPUT_QUESTION_FORMATS.map((format) => [format, format])),
-};
-
-// TEST
-let _emptyFormatOptions = `<option value='${OUTPUT_EMPTY_OPTION[1]}'>${OUTPUT_EMPTY_OPTION[0]}</option>`;
 
 // The required information to identify a tab.
 class TabContext {
@@ -64,7 +51,11 @@ class TabContext {
 // An editor area that supports multiple pannels.
 class Editor {
     runtime = undefined;
+
     element = undefined;
+    controlsElement = undefined;
+    layoutElement = undefined;
+
     layout = undefined;
 
     // {path: {format: layout component (tab), ...}, ...}.
@@ -78,7 +69,8 @@ class Editor {
         this.activeTabs = {};
         this.selectedContext = undefined;
 
-        this.element = this._createElement();
+        this._initElements();
+
         this.layout = this._initLayout();
     }
 
@@ -138,27 +130,89 @@ class Editor {
         this._open(path, contents, SOURCE_FORMAT);
     }
 
-    _createElement() {
-        let element = document.createElement('div');
-        element.classList.add('editor');
+    _initElements() {
+        let self = this;
 
-        /* TEST
-        // TEST - Create controls initControls() .
-        let container = document.querySelector('.editor-controls');
-        container.innerHTML = `
-            <button class='editor-control editor-control-save-compile' disabled>Save & Compile</button>
-            <select class='editor-control editor-control-format' disabled>${_emptyFormatOptions}</select>
-            <span class='editor-control editor-control-active-file'></span>
-        `;
+        this.element = document.createElement('div');
+        this.element.classList.add('editor');
 
-        // Register handlers.
+        this.layoutElement = document.createElement('div');
+        this.layoutElement.classList.add('layout');
 
-        container.querySelector('.editor-control-save-compile').addEventListener('click', function(event) {
-            saveAndCompile();
+        this.controlsElement = document.createElement('div');
+        this.controlsElement.classList.add('controls', 'theme-secondary');
+        this._initControls();
+
+        this.element.replaceChildren(this.controlsElement, this.layoutElement);
+
+        return this.element;
+    }
+
+    // Initialize the editor controls for the given context (or this.selectedContext if not specified).
+    _initControls(context = undefined) {
+        if (context == null) {
+            context = this.selectedContext;
+        }
+
+        let path = undefined;
+        let format = undefined;
+
+        if (context != null) {
+            path = context.path;
+            format = context.format;
+        }
+
+        let saveButton = document.createElement('button');
+        saveButton.textContent = 'Save & Compile';
+        saveButton.disabled = (path == null);
+        saveButton.addEventListener('click', function(event) {
+            self.saveAndCompile();
         });
-        */
 
-        return element;
+        let formatSelect = document.createElement('select');
+        formatSelect.disabled = (format != SOURCE_FORMAT);
+
+        let formats = (format === SOURCE_FORMAT) ? FORMAT_OPTIONS_FULL : FORMAT_OPTIONS_EMPTY;
+        this._setFormatSelectOptions(formatSelect, formats);
+
+        let label = document.createElement('span');
+
+        if (path != null) {
+            label.textContent = path;
+        }
+
+        this.controlsElement.replaceChildren(saveButton, formatSelect, label);
+    }
+
+    // Set the format options in the controls area.
+    // If no container is supplied, the default one will be queried for.
+    // If no formats are supplied, the full formats will be used.
+    // Formats that don't have runtime support will be removed.
+    _setFormatSelectOptions(container = undefined, formats = FORMAT_OPTIONS_FULL) {
+        if (container == null) {
+            container = this.controlsElement.querySelector('select');
+        }
+
+        formats = Array.from(formats);
+
+        if (!this.runtime.latexAvailable && formats.includes('pdf')) {
+            formats.splice(formats.indexOf('pdf'), 1);
+        }
+
+        let options = [];
+        for (const format of formats) {
+            let option = document.createElement('option');
+            option.value = format;
+            option.textContent = format;
+
+            if (format === SOURCE_FORMAT) {
+                option.textContent = '(save only)';
+            }
+
+            options.push(option);
+        }
+
+        container.replaceChildren(...options);
     }
 
     _initLayout() {
@@ -178,15 +232,10 @@ class Editor {
             ]
         };
 
-        let layout = new GoldenLayout(emptyConfig, this.element);
+        let layout = new GoldenLayout(emptyConfig, this.layoutElement);
 
-        // TEST - Do we need both?
         layout.registerComponent('editor-tab', function(component, params) {
             self._createTab(component, params);
-        });
-
-        layout.registerComponent('output-tab', function(component, params) {
-            self._createOutputTab(component, params);
         });
 
         // Explicitly handle resizes, so ACE can have explicit dimensions.
@@ -195,28 +244,11 @@ class Editor {
             let width = entries[0].contentRect.width;
             layout.updateSize(width, height);
         });
-        observer.observe(this.element);
+        observer.observe(this.layoutElement);
 
         layout.init();
 
         return layout
-    }
-
-    // Open a tab for compile output.
-    _createOutputTab(component, params) {
-        // TEST - Attach format.
-        _createTab(component, params);
-
-        /* TEST
-        let fileInfo = _projectFiles[params.relpath];
-        _activeOutputTabs[fileInfo.compileTarget] = _activeOutputTabs[fileInfo.compileTarget] ?? {};
-        _activeOutputTabs[fileInfo.compileTarget][fileInfo.format] = params.relpath;
-
-        // Keep track of when the tab is closed.
-        component.on('destroy', function() {
-            delete _activeOutputTabs[fileInfo.compileTarget][fileInfo.format];
-        });
-        */
     }
 
     _createTab(component, params) {
@@ -240,15 +272,16 @@ class Editor {
 
         // Keep track of when the tab is closed.
         component.on('destroy', function() {
-            _editorTabClosed(path, format);
+            self._editorTabClosed(path, format);
         });
 
-        // TEST
         this._selectTab(path, format);
     }
 
     // Create an element that renders a file to an element (to be put inside a tab).
     _renderFile(path, format, contentB64) {
+        let self = this;
+
         let mime = edq.util.mime.guess_mime_from_ext(edq.util.paths.ext(path));
         let mimePrefix = mime.split('/')[0];
         let classMime = mime.replace('/', '_');
@@ -262,7 +295,7 @@ class Editor {
 
         // Keep track of when the tab was clicked to see which tab has use of the controls.
         container.addEventListener('click', function(event) {
-            this._selectTab(path, format);
+            self._selectTab(path, format);
         });
 
         let child = document.createElement('p');
@@ -329,9 +362,6 @@ class Editor {
         return container;
     }
 
-    // TEST
-    // TEST - This will also need to work on a currently open tab.
-    // private open(relpath, filename, mime, contentB64, readonly, type) {
     _open(path, contents, format) {
         let tabType = (format === SOURCE_FORMAT) ? 'editor' : 'output';
         let id = `${format}__${path}`;
@@ -364,27 +394,14 @@ class Editor {
     _editorTabClosed(path, format) {
         this._removeActiveTab(path, format);
 
-        if (this.selectedContext === (new TabContext(path, format))) {
+        if ((this.selectedContext != null) && (this.selectedContext.path === path) && (this.selectedContext.format === format)) {
             this._clearSelectedTab();
         }
     }
 
     _clearSelectedTab() {
         this.selectedContext = undefined;
-
-        /* TEST
-        let controlLabel = document.querySelector('.editor-controls .selected-path');
-        if (controlLabel) {
-            controlLabel.remove();
-        }
-
-        let controls = document.querySelectorAll('.editor-controls .editor-control');
-        for (const control of controls) {
-            control.setAttribute('disabled', '');
-        }
-        document.querySelector('.editor-controls .editor-control-format').innerHTML = _emptyFormatOptions;
-        document.querySelector('.editor-controls .editor-control-active-file').innerHTML = '';
-        */
+        this._initControls();
     }
 
     _selectTab(path, format) {
@@ -408,55 +425,8 @@ class Editor {
             tab.parent.parent.setActiveContentItem(tab.parent);
         }
 
-        /* TEST
-        // Get the information for this file.
-        let fileInfo = _projectFiles[path];
-        if (!fileInfo) {
-            edq.core.log.warn(`Unable to find file info for selected tab '${path}'.`);
-            return;
-        }
-
-        // If this file is readonly, we are done.
-        if (!fileInfo.editable) {
-            return;
-        }
-
         // Enable relevant controls.
-
-        let compileTarget = fileInfo.compileTarget;
-        let compileObjectType = _projectFiles[compileTarget]?.objectType;
-
-        // All editable files can be saved.
-        document.querySelector('.editor-controls .editor-control-save-compile').removeAttribute('disabled');
-
-        // If the file can be compiled, then enable the compilable formats.
-        let outputOptions = [OUTPUT_EMPTY_OPTION];
-        if (compileObjectType in OUTPUT_OPTIONS) {
-            outputOptions = OUTPUT_OPTIONS[compileObjectType];
-        }
-
-        let lines = []
-        for (const [label, value] of outputOptions) {
-            // TEST
-            // Use runtime.latexAvailable.
-            if ((value === 'pdf') && (!_supportedFeatures['pdf'])) {
-                continue;
-            }
-
-            lines.push(`<option value='${value}'>${label}</option>`);
-        }
-        document.querySelector('.editor-controls .editor-control-format').innerHTML = lines.join("\n");
-        document.querySelector('.editor-controls .editor-control-format').removeAttribute('disabled');
-
-        // Get the proper label for the compile target (quiz, question, etc).
-        if (compileTarget) {
-            let typeLabel = _projectFiles[compileTarget]?.object_type ?? 'file';
-            document.querySelector('.editor-controls .editor-control-active-file').innerHTML = `
-                <span class='seletced-label'>Active ${typeLabel}: </span>
-                <span class='selected-compile-target'>${compileTarget}</span>
-            `;
-        }
-        */
+        this._initControls();
     }
 
     // Check if this active file has an editor.

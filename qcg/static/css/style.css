@@ -13,6 +13,10 @@
     width: 30rem;
 }
 
+.breadcrumbs {
+    min-height: 3rem;
+}
+
 .edq-dir-listing {
     height: 100%;
     width: 100%;
@@ -25,12 +29,41 @@
 .editor {
     height: 100%;
     width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+}
+
+.editor .controls {
+    height: 2rem;
+    padding: 0.5rem;
+
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 1rem;
+}
+
+.editor .controls span {
+    flex-grow: 1;
+    text-align: right;
+}
+
+.editor .layout {
+    flex-grow: 1;
 }
 
 .editor .file,
 .editor .file > * {
     height: 100%;
     width: 100%;
+}
+
+.editor .file img {
+    object-fit: contain;
 }
 
 /* TEST
@@ -126,89 +159,10 @@ html {
     text-transform: capitalize;
 }
 
-.loading-container {
-    position: relative;
-}
-
-.loading-container .loading {
-    z-index: 100;
-
-    height: 100%;
-    width: 100%;
-
-    position: absolute;
-    top: 0;
-    left: 0;
-
-    background-color: #80808082;
-
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-}
-
-.loading-container .loading img {
-    width: 50%;
-
-    animation: rotation 4s infinite linear;
-}
-
-@keyframes rotation {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(359deg);
-    }
-}
-
-.file-tree {
-    cursor: pointer;
-    font-family: monospace;
-    user-select: none;
-}
-
-.file-tree > .file-tree-dirents > .file-tree-dirent {
-    display: list-item;
-}
-
-.file-tree .file-tree-dirent {
-    display: none;
-}
-
-.file-tree .open > .file-tree-dirents > .file-tree-dirent {
-    display: list-item;
-}
-
-.file-tree .file-tree-dir {
-    list-style-type: '🗀 '
-}
-
-.file-tree .file-tree-dir.open {
-    list-style-type: '🗁 '
-}
-
-.file-tree .file-tree-file {
-    list-style-type: '🗎 '
-}
-
-.file-tree .file-tree-file.file-tree-file-image {
-    list-style-type: '🖻 '
-}
-
-.file-tree .file-tree-file.file-tree-file-application[data-mime='application/pdf'] {
-    list-style-type: '🖺 '
-}
-
 .code-editor {
     position: relative;
     width: 100%;
     height: 100%;
-}
-
-.file img {
-    max-width: 100%;
 }
 
 .file object,
