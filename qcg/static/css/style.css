@@ -47,6 +47,10 @@
     gap: 1rem;
 }
 
+.editor .controls select {
+    padding: 0.3rem 1rem;
+}
+
 .editor .controls span {
     flex-grow: 1;
     text-align: right;

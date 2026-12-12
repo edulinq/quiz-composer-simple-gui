@@ -43,7 +43,7 @@ class Dirent(edq.util.serial.DictConverter):
         The base name of this dirent.
         """
 
-def listdir(
+def list_dir(
         handler: http.server.BaseHTTPRequestHandler,
         path: str,
         base_dir: str,
@@ -76,7 +76,7 @@ def listdir(
 
     return qcg.model.HandlerResult(payload = dirents)
 
-def readfile(
+def read_file(
         handler: http.server.BaseHTTPRequestHandler,
         path: str,
         base_dir: str,
@@ -98,3 +98,33 @@ def readfile(
     payload = edq.util.encoding.to_base64(edq.util.dirent.read_file_bytes(resolved_path))
 
     return qcg.model.HandlerResult(payload = payload)
+
+def write_file(
+        handler: http.server.BaseHTTPRequestHandler,
+        path: str,
+        base_dir: str,
+        posix_path: typing.Union[str, None] = None,
+        contents: typing.Union[str, None] = None,
+        **kwargs: typing.Any) -> typing.Union[qcg.model.HandlerResult, None]:
+    """
+    Write contents to a file.
+    """
+
+    posix_path = edq.util.parse.empty_string_or_null(posix_path)
+    if (posix_path is None):
+        return qcg.model.HandlerResult(
+            payload = 'No path (`posix_path`) supplied with readfile request.',
+            status = http.HTTPStatus.BAD_REQUEST,
+        )
+
+    if (contents is None):
+        return qcg.model.HandlerResult(
+            payload = 'No file contents (`contents`) supplied with writefile request.',
+            status = http.HTTPStatus.BAD_REQUEST,
+        )
+
+    resolved_path = str(pathlib.PosixPath(posix_path).absolute())
+
+    edq.util.dirent.write_file_bytes(resolved_path, edq.util.encoding.from_base64(contents))
+
+    return qcg.model.HandlerResult()

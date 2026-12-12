@@ -24,18 +24,20 @@ const EXTENSION_TO_ACE_MODE = {
     '.tex': 'latex',
 };
 
-const FORMAT_OPTIONS_EMPTY = [
-    SOURCE_FORMAT,
-];
+// {format: label, ...}
+const FORMAT_OPTIONS_EMPTY = {
+    SOURCE_FORMAT: '(save only)',
+};
 
-const FORMAT_OPTIONS_FULL = FORMAT_OPTIONS_EMPTY.concat([
-    'markdown',
-    'json',
-    'html',
-    'canvas',
-    'tex',
-    'pdf',
-]);
+// {format: label, ...}
+const FORMAT_OPTIONS_FULL = Object.assign({
+    'md': 'Markdown',
+    'json': 'JSON',
+    'html': 'HTML',
+    'canvas': 'Canvas',
+    'tex': 'LaTeX',
+    'pdf': 'PDF',
+}, FORMAT_OPTIONS_EMPTY);
 
 // The required information to identify a tab.
 class TabContext {
@@ -80,14 +82,20 @@ class Editor {
         }
 
         let path = this.selectedContext.path;
-        let format = this.selectedContext.format;
+
+        let targetFormats = [];
+
+        // Add in any currently selected formats.
+        let selectedFormat = this.controlsElement.dataset.selectedFormat;
+        if ((selectedFormat != null) && (selectedFormat.length > 0) && (selectedFormat !== SOURCE_FORMAT)) {
+            targetFormats.push(selectedFormat);
+        }
 
         // Check all the formats this source file has output open for.
         // We will need to compile them all.
-        let currentFormats = [];
         for (const currentFormat in this.activeTabs[path]) {
             if (currentFormat !== SOURCE_FORMAT) {
-                currentFormats.add(currentFormat);
+                targetFormats.push(currentFormat);
             }
         }
 
@@ -95,17 +103,14 @@ class Editor {
         let self = this;
         let savePromise = this._save(path)
             .then(function(saveResult) {
-                if (currentFormats.length === 0) {
+                if (targetFormats.length === 0) {
                     return;
                 }
 
-                return api.compile(path, Array.from(currentFormats))
+                return api.compile(path, Array.from(targetFormats))
                     .then(function(result) {
-                        // TEST
-                        console.log(result);
-
-                        for (const [currentFormat, data] of Object.entries(result)) {
-                            self._open(path, data.content, currentFormat);
+                        for (const [format, contentB64] of Object.entries(result)) {
+                            self._openTab(path, contentB64, format);
                         }
                     })
                 ;
@@ -127,12 +132,10 @@ class Editor {
             return;
         }
 
-        this._open(path, contents, SOURCE_FORMAT);
+        this._openTab(path, contents, SOURCE_FORMAT);
     }
 
     _initElements() {
-        let self = this;
-
         this.element = document.createElement('div');
         this.element.classList.add('editor');
 
@@ -150,6 +153,8 @@ class Editor {
 
     // Initialize the editor controls for the given context (or this.selectedContext if not specified).
     _initControls(context = undefined) {
+        let self = this;
+
         if (context == null) {
             context = this.selectedContext;
         }
@@ -165,49 +170,68 @@ class Editor {
         let saveButton = document.createElement('button');
         saveButton.textContent = 'Save & Compile';
         saveButton.disabled = (path == null);
-        saveButton.addEventListener('click', function(event) {
-            self.saveAndCompile();
-        });
+
+        let selectLabel = document.createElement('label');
+        selectLabel.textContent = 'Compile as:';
 
         let formatSelect = document.createElement('select');
         formatSelect.disabled = (format != SOURCE_FORMAT);
 
         let formats = (format === SOURCE_FORMAT) ? FORMAT_OPTIONS_FULL : FORMAT_OPTIONS_EMPTY;
         this._setFormatSelectOptions(formatSelect, formats);
+        this.controlsElement.dataset.selectedFormat = formatSelect.value;
 
-        let label = document.createElement('span');
-
+        let fileLabel = document.createElement('span');
         if (path != null) {
-            label.textContent = path;
+            fileLabel.textContent = path;
         }
 
-        this.controlsElement.replaceChildren(saveButton, formatSelect, label);
+        // Register handlers.
+
+        saveButton.addEventListener('click', function(event) {
+            self.saveAndCompile();
+        });
+
+        formatSelect.addEventListener('change', function(event) {
+            self.controlsElement.dataset.selectedFormat = formatSelect.value;
+        });
+
+        this.controlsElement.replaceChildren(saveButton, selectLabel, formatSelect, fileLabel);
     }
 
     // Set the format options in the controls area.
     // If no container is supplied, the default one will be queried for.
     // If no formats are supplied, the full formats will be used.
     // Formats that don't have runtime support will be removed.
-    _setFormatSelectOptions(container = undefined, formats = FORMAT_OPTIONS_FULL) {
+    _setFormatSelectOptions(container = undefined, formatInfos = FORMAT_OPTIONS_FULL) {
         if (container == null) {
             container = this.controlsElement.querySelector('select');
         }
 
-        formats = Array.from(formats);
+        formatInfos = structuredClone(formatInfos);
 
-        if (!this.runtime.latexAvailable && formats.includes('pdf')) {
-            formats.splice(formats.indexOf('pdf'), 1);
+        if (!this.runtime.latexAvailable && Object.hasOwn(formatInfos, 'pdf')) {
+            delete formatInfos['pdf'];
         }
+
+        let formats = Object.keys(formatInfos);
+        formats.sort(function(a, b) {
+            if (a === SOURCE_FORMAT) {
+                return -1;
+            }
+
+            if (b === SOURCE_FORMAT) {
+                return 1;
+            }
+
+            return edq.util.strings.caseInsensitiveStringCompare(formatInfos[a], formatInfos[b]);
+        });
 
         let options = [];
         for (const format of formats) {
             let option = document.createElement('option');
             option.value = format;
-            option.textContent = format;
-
-            if (format === SOURCE_FORMAT) {
-                option.textContent = '(save only)';
-            }
+            option.textContent = formatInfos[format];
 
             options.push(option);
         }
@@ -234,7 +258,7 @@ class Editor {
 
         let layout = new GoldenLayout(emptyConfig, this.layoutElement);
 
-        layout.registerComponent('editor-tab', function(component, params) {
+        layout.registerComponent('tab', function(component, params) {
             self._createTab(component, params);
         });
 
@@ -355,21 +379,28 @@ class Editor {
             'readOnly': readonly,
         });
 
-        container.qcg = {
-            editor: editor,
+        // Use the class and path to get the correct element that we will put this function on.
+        container.classList.add('qcg-content-source');
+        container.dataset.path = path;
+        container.qcgGetFileContents = function() {
+            return editor.getValue();
         };
 
         return container;
     }
 
-    _open(path, contents, format) {
-        let tabType = (format === SOURCE_FORMAT) ? 'editor' : 'output';
+    _openTab(path, contents, format) {
         let id = `${format}__${path}`;
+
+        let title = edq.util.paths.basename(path);
+        if (format !== SOURCE_FORMAT) {
+            title += ` (${FORMAT_OPTIONS_FULL[format]})`;
+        }
 
         let itemConfig = {
             type: 'component',
-            componentName: `${tabType}-tab`,
-            title: edq.util.paths.basename(path),
+            componentName: 'tab',
+            title: title,
             id: id,
             componentState: {
                 path: path,
@@ -438,7 +469,8 @@ class Editor {
             return Promise.resolve(undefined);
         }
 
-        let text = tab.qcg.editor.getValue();
+        let contentSource = tab.getElement()[0].querySelector(`.qcg-content-source[data-path='${path}']`);
+        let text = contentSource.qcgGetFileContents();
         let contentB64 = btoa(text);
 
         return api.writeFile(path, contentB64);

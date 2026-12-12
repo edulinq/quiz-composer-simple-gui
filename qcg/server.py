@@ -15,6 +15,7 @@ import quizcomp.external.latex
 import qcg.common
 import qcg.dirent
 import qcg.handlers
+import qcg.qclib
 
 _logger = logging.getLogger(__name__)
 
@@ -198,7 +199,7 @@ def init_client(
         'katexAvailable': quizcomp.external.katex.is_available(),
         'baseDir': Handler._base_dir,
         'rootDir': edq.util.dirent.get_root(Handler._base_dir),
-    });
+    })
 
 ROUTES: typing.List[qcg.model.Route] = [
     qcg.model.Route(r'^/$', qcg.handlers.redirect('/static/index.html')),
@@ -213,8 +214,12 @@ ROUTES: typing.List[qcg.model.Route] = [
     qcg.model.Route(r'^/js/', qcg.handlers.rewrite_prefix('^/js/', '/static/js/')),
 
     qcg.common.build_api_route('init', init_client),
-    qcg.common.build_api_route('dirent/listdir', qcg.dirent.listdir),
-    qcg.common.build_api_route('dirent/readfile', qcg.dirent.readfile),
+
+    qcg.common.build_api_route('dirent/listdir', qcg.dirent.list_dir),
+    qcg.common.build_api_route('dirent/readfile', qcg.dirent.read_file),
+    qcg.common.build_api_route('dirent/writefile', qcg.dirent.write_file),
+
+    qcg.common.build_api_route('compile/file', qcg.qclib.compile_file),
 
     # TEST - Replace with directory-based options.
     # qcg.common.build_api_route('project/compile', qcg.project.compile),
