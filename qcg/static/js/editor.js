@@ -420,6 +420,8 @@ class Editor {
         // wrap the editor in a container that can switch between raw and rendered HTML.
         if (mime === 'text/html') {
             finalContainer = this._createViewSwitcher(container, 'Raw HTML', this._createRenderedHTMLView(text), 'Rendered HTML');
+        } else if (mime === 'text/markdown') {
+            finalContainer = this._createViewSwitcher(container, 'Raw Markdown', this._createRenderedMarkdownView(text), 'Rendered Markdown');
         }
 
         return finalContainer;
@@ -473,9 +475,19 @@ class Editor {
     // Make an element that shows HTML as a rendered document.
     _createRenderedHTMLView(text) {
         let renderedContainer = document.createElement('iframe');
-        renderedContainer.classList.add('html-rendered');
+        renderedContainer.classList.add('rendered', 'rendered-html');
         renderedContainer.sandbox = '';
         renderedContainer.srcdoc = text;
+
+        return renderedContainer;
+    }
+
+    // Make an element that shows Markdown as a rendered document.
+    _createRenderedMarkdownView(text) {
+        let renderedContainer = document.createElement('div');
+        renderedContainer.classList.add('rendered', 'rendered-markdown');
+
+        renderedContainer.innerHTML = marked.parse(text);
 
         return renderedContainer;
     }

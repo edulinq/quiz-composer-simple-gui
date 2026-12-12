@@ -220,10 +220,4 @@ ROUTES: typing.List[qcg.model.Route] = [
     qcg.common.build_api_route('dirent/writefile', qcg.dirent.write_file),
 
     qcg.common.build_api_route('compile/file', qcg.qclib.compile_file),
-
-    # TEST - Replace with directory-based options.
-    # qcg.common.build_api_route('project/compile', qcg.project.compile),
-    # qcg.common.build_api_route('project/fetch', qcg.project.fetch),
-    # qcg.common.build_api_route('project/file/fetch', qcg.project.fetch_file),
-    # qcg.common.build_api_route('project/file/save', qcg.project.save_file),
 ]
