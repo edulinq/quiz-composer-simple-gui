@@ -36,7 +36,7 @@
     align-items: stretch;
 }
 
-.editor .controls {
+.editor > .controls {
     height: 2rem;
     padding: 0.5rem;
 
@@ -47,11 +47,11 @@
     gap: 1rem;
 }
 
-.editor .controls select {
+.editor > .controls select {
     padding: 0.3rem 1rem;
 }
 
-.editor .controls span {
+.editor > .controls span {
     flex-grow: 1;
     text-align: right;
 }
@@ -70,133 +70,24 @@
     object-fit: contain;
 }
 
-/* TEST
-html,
-body {
-    height: 100dvh;
-    width: 100dvw;
-}
-
-html {
-    font-family: sans-serif;
-    font-size: 20px;
-}
-
-.page {
-    height: 100%;
-    width: 100%;
-
-    display: flex;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    align-items: stretch;
-}
-
-.page .header,
-.page .work-area {
-    padding: 1em;
-}
-
-.page .header h1 {
-    margin: 0;
-}
-
-.work-area {
-    flex: 1;
-
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    align-items: stretch;
-    gap: 1em;
-}
-
-.work-area .file-manager {
-    min-width: 15em;
-    max-width: 15em;
-}
-
-.work-area .editor-area {
-    flex: 1;
-    overflow: hidden;
-    padding: 0.1em;
-
+.view-switcher {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: stretch;
-    gap: 0.5em;
 }
 
-.work-area .editor {
-    flex: 1;
+.view-switcher > .controls {
+    text-align: center;
+    padding: 0.5rem 0;
 }
 
-.editor-controls {
-    height: 2.2em;
-
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 1em;
+.view-switcher .view {
+    flex-grow: 1;
 }
 
-.editor-controls .editor-control {
-    height: 2em;
-}
-
-.editor-controls .editor-control-active-file {
-    flex: 1;
-
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 1em;
-}
-
-.editor-controls .editor-control-active-file .seletced-label {
-    white-space: nowrap;
-    text-transform: capitalize;
-}
-
-.code-editor {
-    position: relative;
-    width: 100%;
+.view-switcher .view > div,
+.view-switcher .view > iframe {
     height: 100%;
-}
-
-.file object,
-.file.html-wrap,
-.file.html-wrap iframe,
-.file.file-application_pdf {
     width: 100%;
-    height: 100%;
 }
-
-.file.html-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.25em;
-}
-
-.file.html-wrap iframe {
-    border: 0;
-}
-
-.file.html-wrap .hidden {
-    display: none;
-}
-
-.file.html-wrap .html-wrap-controls {
-    padding: 0.25em;
-}
-
-.file.html-wrap .html-wrap-controls button {
-    height: 2em;
-}
-TEST */

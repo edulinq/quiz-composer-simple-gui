@@ -16,6 +16,14 @@ const MIME_CODE = [
     'application/x-tex',
 ];
 
+const FORMAT_TO_MIME = {
+    'md': 'text/markdown',
+    'json': 'application/json',
+    'html': 'text/html',
+    'canvas': 'text/html',
+    'tex': 'application/x-tex',
+};
+
 const DEFAULT_ACE_MODE = 'text';
 const EXTENSION_TO_ACE_MODE = {
     '.html': 'html',
@@ -26,7 +34,7 @@ const EXTENSION_TO_ACE_MODE = {
 
 // {format: label, ...}
 const FORMAT_OPTIONS_EMPTY = {
-    SOURCE_FORMAT: '(save only)',
+    [SOURCE_FORMAT]: '(save only)',
 };
 
 // {format: label, ...}
@@ -99,6 +107,14 @@ class Editor {
             }
         }
 
+        // Choose what to put the loading overlay on top of.
+        // If there is a source editor open for this path, use that.
+        // Otherwise, use the full editor.
+        let loadingOverlayTarget = this.element;
+        if (this._hasActiveTab(path, SOURCE_FORMAT)) {
+            loadingOverlayTarget = this._getActiveTab(path, SOURCE_FORMAT).getElement()[0];
+        }
+
         // Save then compile all open formats.
         let self = this;
         let savePromise = this._save(path)
@@ -120,8 +136,7 @@ class Editor {
             })
         ;
 
-        // TEST - It would be good to have the element and not need to query. Tab?
-        edq.render.loading.withPromise(savePromise, document.querySelector(`.code-editor[data-path='${path}']`));
+        edq.render.loading.withPromise(savePromise, loadingOverlayTarget);
     }
 
     // Open a source file for editing.
@@ -306,7 +321,7 @@ class Editor {
     _renderFile(path, format, contentB64) {
         let self = this;
 
-        let mime = edq.util.mime.guess_mime_from_ext(edq.util.paths.ext(path));
+        let mime = this._guessMIME(path, format);
         let mimePrefix = mime.split('/')[0];
         let classMime = mime.replace('/', '_');
 
@@ -346,14 +361,6 @@ class Editor {
 
         let container = document.createElement('div');
 
-        // If this is an HTML file,
-        // wrap the editor in a container that can switch between raw and rendered HTML.
-        /* TEST
-        if (mime === 'text/html') {
-            container = wrapHTMLEditor(container, text);
-        }
-        */
-
         let mode = EXTENSION_TO_ACE_MODE[extension] ?? DEFAULT_ACE_MODE;
 
         container.classList.add('code-editor');
@@ -386,7 +393,68 @@ class Editor {
             return editor.getValue();
         };
 
+        // If this is an HTML file,
+        // wrap the editor in a container that can switch between raw and rendered HTML.
+        if (mime === 'text/html') {
+            container = this._createViewSwitcher(container, 'Raw HTML', this._createRenderedHTMLView(text), 'Rendered HTML');
+        }
+
         return container;
+    }
+
+    // Create a container that switches between two containers via a button.
+    _createViewSwitcher(container1, label1, container2, label2) {
+        let parent = document.createElement('div');
+        parent.classList.add('view-switcher');
+
+        let controls = document.createElement('div');
+        controls.classList.add('controls');
+
+        let switchButton = document.createElement('button');
+        controls.replaceChildren(switchButton);
+
+        let activeIndex = undefined;
+
+        let viewArea = document.createElement('div');
+        viewArea.classList.add('view');
+        viewArea.replaceChildren(container1, container2);
+
+        let switchView = function(event) {
+            activeIndex = (activeIndex + 1) % 2;
+
+            let activeContainer = container1;
+            let inactiveContainer = container2;
+            let activeLabel = label2;
+
+            if (activeIndex === 1) {
+                activeContainer = container2;
+                inactiveContainer = container1;
+                activeLabel = label1;
+            }
+
+            activeContainer.classList.remove('hidden');
+            inactiveContainer.classList.add('hidden');
+            switchButton.textContent = `View ${activeLabel}`;
+        };
+
+        // Start with the first container.
+        activeIndex = 1;
+        switchView();
+
+        switchButton.addEventListener('click', switchView);
+
+        parent.replaceChildren(controls, viewArea);
+        return parent;
+    }
+
+    // Make an element that shows HTML as a rendered document.
+    _createRenderedHTMLView(text) {
+        let renderedContainer = document.createElement('iframe');
+        renderedContainer.classList.add('html-rendered');
+        renderedContainer.sandbox = '';
+        renderedContainer.srcdoc = text;
+
+        return renderedContainer;
     }
 
     _openTab(path, contents, format) {
@@ -516,6 +584,20 @@ class Editor {
         let tab = this.activeTabs[path][format];
         delete this.activeTabs[path][format];
         return tab;
+    }
+
+    // Guess MIME type first via the format (if not source) and then via the extension.
+    // Note that when the format is not source, then we are guessing for the compiled output of the source path.
+    _guessMIME(path, format) {
+        if (format === SOURCE_FORMAT) {
+            return edq.util.mime.guess_mime_from_ext(edq.util.paths.ext(path));
+        }
+
+        if (Object.hasOwn(FORMAT_TO_MIME, format)) {
+            return FORMAT_TO_MIME[format];
+        }
+
+        return edq.util.mime.UNOKNWN_MIME;
     }
 }
 
