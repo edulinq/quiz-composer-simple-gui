@@ -1,3 +1,11 @@
+:root {
+    --headfoot-max-width: 95svw;
+}
+
+.site-branding {
+    justify-content: flex-start;
+}
+
 .page-content {
     width: calc(100svw - 2rem);
     padding: 1rem;
