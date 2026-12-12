@@ -2,18 +2,23 @@
 An interface to the quizcomp package.
 """
 
+import glob
 import http.server
 import json
+import os
 import pathlib
 import typing
 
+import edq.util.dirent
 import edq.util.encoding
 import edq.util.json
 import edq.util.parse
 import quizcomp.converter.convert
+import quizcomp.external.latex
 import quizcomp.model.base
 import quizcomp.model.question
 import quizcomp.model.quiz
+import quizcomp.util.pdf
 
 import qcg.model
 
@@ -28,6 +33,9 @@ GUESS_QUIZ_KEYS: typing.Set[str] = set([
     'assignment_group',
     'course_name',
 ])
+
+FORMAT_TEX_PDF: str = 'tex/pdf';
+""" A special pseudo-format used to indicate we should ceate TeX and PDF output (if available). """
 
 def compile_file(
         handler: http.server.BaseHTTPRequestHandler,
@@ -64,9 +72,9 @@ def compile_file(
 
     contents = {}
     if (quizcomp_type == quizcomp.model.quiz.Quiz):
-        contents = _compile_quiz(resolved_path, formats)
+        contents = _compile_quiz_from_path(resolved_path, formats)
     elif (quizcomp_type == quizcomp.model.question.Question):
-        contents = _compile_question(resolved_path, formats)
+        contents = _compile_question_from_path(resolved_path, formats)
     else:
         raise ValueError(f"Unsupported QuizComposer type: '{quizcomp_type}'.")
 
@@ -92,37 +100,67 @@ def _guess_type(path: str) -> typing.Union[typing.Type[quizcomp.model.base.CoreT
 
     return None
 
-def _compile_quiz(path: str, formats: typing.List[str]) -> typing.Dict[str, str]:
+def _compile_quiz_from_path(path: str, formats: typing.List[str]) -> typing.Dict[str, typing.Any]:
+    """
+    Compile a quiz path to the given formats.
+    Returns: `{<format>: <base64 contents>, ...}`.
+    """
+
+    quiz = quizcomp.model.quiz.Quiz.from_path(path)
+    return _compile_quiz(quiz, formats)
+
+def _compile_question_from_path(path: str, formats: typing.List[str]) -> typing.Dict[str, typing.Any]:
+    """
+    Compile a question path to the given formats.
+    Returns: `{<format>: <base64 contents>, ...}`.
+    """
+
+    question = quizcomp.model.question.Question.from_path(path)
+    quiz = quizcomp.model.quiz.Variant.get_dummy(question)
+    return _compile_quiz(quiz, formats)
+
+def _compile_quiz(quiz: quizcomp.model.quiz.Quiz, formats: typing.List[str]) -> typing.Dict[str, typing.Any]:
     """
     Compile a quiz to the given formats.
     Returns: `{<format>: <base64 contents>, ...}`.
     """
 
-    quiz = quizcomp.model.quiz.Quiz.from_path(path)
     variant = quiz.create_variant()  # pylint: disable=no-member
 
-    # TEST - PDF
-
-    contents = {}
+    contents: typing.Dict[str, typing.Any] = {}
     for format in formats:
-        text_content = quizcomp.converter.convert.convert_variant(variant, format = quizcomp.model.constants.Format(format))
-        contents[format] = edq.util.encoding.to_base64(text_content)
+        if (format != FORMAT_TEX_PDF):
+            text_content = quizcomp.converter.convert.convert_variant(variant, format = quizcomp.model.constants.Format(format))
+            contents[format] = edq.util.encoding.to_base64(text_content)
+            continue
+
+        tex_content = quizcomp.converter.convert.convert_variant(variant, format = quizcomp.model.constants.Format.TEX)
+        contents[format] = {
+            'tex': edq.util.encoding.to_base64(tex_content),
+        }
+
+        if (not quizcomp.external.latex.is_available()):
+            continue
+
+        pdf_b64 = _make_pdf(variant)
+        if (pdf_b64 is not None):
+            contents[format]['pdf'] = pdf_b64
 
     return contents
 
-def _compile_question(path: str, formats: typing.List[str]) -> typing.Dict[str, str]:
+def _make_pdf(variant: quizcomp.model.quiz.Variant) -> typing.Union[str, None]:
     """
-    Compile a question to the given formats.
-    Returns: `{<format>: <base64 contents>, ...}`.
+    Compile a quiz variant to a PDF and return the base64 encoded file contents.
     """
 
-    question = quizcomp.model.question.Question.from_path(path)
+    temp_dir = edq.util.dirent.get_temp_dir('qcg-pdf-')
+    try:
+        quizcomp.util.pdf.make_pdf(variant, temp_dir)
 
-    # TEST - PDF
+        # Pick the first PDF we find.
+        for path in glob.glob(os.path.join(temp_dir, '*.pdf')):
+            return edq.util.encoding.to_base64(edq.util.dirent.read_file_bytes(path))
+    finally:
+        edq.util.dirent.remove(temp_dir)
 
-    contents = {}
-    for format in formats:
-        text_content = quizcomp.converter.convert.convert_question(question, format = quizcomp.model.constants.Format(format))
-        contents[format] = edq.util.encoding.to_base64(text_content)
-
-    return contents
+    return None

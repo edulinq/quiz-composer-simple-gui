@@ -16,12 +16,15 @@ const MIME_CODE = [
     'application/x-tex',
 ];
 
+const FORMAT_TEX_PDF = 'tex/pdf';
+
 const FORMAT_TO_MIME = {
     'md': 'text/markdown',
     'json': 'application/json',
     'html': 'text/html',
     'canvas': 'text/html',
     'tex': 'application/x-tex',
+    'pdf': 'application/pdf',
 };
 
 const DEFAULT_ACE_MODE = 'text';
@@ -43,8 +46,7 @@ const FORMAT_OPTIONS_FULL = Object.assign({
     'json': 'JSON',
     'html': 'HTML',
     'canvas': 'Canvas',
-    'tex': 'LaTeX',
-    'pdf': 'PDF',
+    [FORMAT_TEX_PDF]: 'PDF / TeX',
 }, FORMAT_OPTIONS_EMPTY);
 
 // The required information to identify a tab.
@@ -125,8 +127,8 @@ class Editor {
 
                 return api.compile(path, Array.from(targetFormats))
                     .then(function(result) {
-                        for (const [format, contentB64] of Object.entries(result)) {
-                            self._openTab(path, contentB64, format);
+                        for (const [format, data] of Object.entries(result)) {
+                            self._openTab(path, data, format);
                         }
                     })
                 ;
@@ -298,7 +300,7 @@ class Editor {
         let path = params.path;
         let format = params.format;
 
-        container.appendChild(this._renderFile(path, format, params.contents));
+        container.appendChild(this._renderFile(path, format, params.data));
 
         // Set this tab active when the header is clicked.
         component.on('tab', function(tab) {
@@ -318,7 +320,7 @@ class Editor {
     }
 
     // Create an element that renders a file to an element (to be put inside a tab).
-    _renderFile(path, format, contentB64) {
+    _renderFile(path, format, data) {
         let self = this;
 
         let mime = this._guessMIME(path, format);
@@ -340,18 +342,34 @@ class Editor {
         let child = document.createElement('p');
         child.textContent = `Unsupported document type (${mime}): '${path}'.`;
 
-        if (MIME_PREFIX_CODE.includes(mimePrefix) || MIME_CODE.includes(mime)) {
-            child = this._renderCodeEditor(path, format, mime, atob(contentB64));
+        if (format === FORMAT_TEX_PDF) {
+            child = this._renderTexPDFView(path, format, mime, atob(data['tex']), data['pdf']);
+        } else if (MIME_PREFIX_CODE.includes(mimePrefix) || MIME_CODE.includes(mime)) {
+            child = this._renderCodeEditor(path, format, mime, atob(data));
         } else if (MIME_PREFIX_IMG.includes(mimePrefix) || MIME_IMG.includes(mime)) {
             child = document.createElement('img');
-            child.src = `data:${mime};base64,${contentB64}`;
+            child.src = `data:${mime};base64,${data}`;
         } else if (MIME_PREFIX_OBJECT.includes(mimePrefix) || MIME_OBJECT.includes(mime)) {
             child = document.createElement('object');
             child.type = mime;
-            child.data = `data:${mime};base64,${contentB64}`;
+            child.data = `data:${mime};base64,${data}`;
         }
 
         container.replaceChildren(child);
+        return container;
+    }
+
+    _renderTexPDFView(path, format, mime, texText, pdfB64) {
+        let container = this._renderCodeEditor(path, format, mime, texText);
+
+        if (pdfB64 != null) {
+            let pdfView = document.createElement('object');
+            pdfView.type = 'application/pdf';
+            pdfView.data = `data:application/pdf;base64,${pdfB64}`;
+
+            container = this._createViewSwitcher(pdfView, 'PDF', container, 'LaTeX');
+        }
+
         return container;
     }
 
@@ -492,7 +510,7 @@ class Editor {
         return renderedContainer;
     }
 
-    _openTab(path, contents, format) {
+    _openTab(path, data, format) {
         let id = `${format}__${path}`;
 
         let title = edq.util.paths.basename(path);
@@ -507,7 +525,7 @@ class Editor {
             id: id,
             componentState: {
                 path: path,
-                contents: contents,
+                data: data,
                 format: format,
             }
         };
@@ -517,7 +535,7 @@ class Editor {
         // If an item already exists, replace it.
         // Otherwise, add to root or the first element.
         if (existingItem != null) {
-            existingItem.container._contentElement[0].replaceChildren(this._renderFile(path, format, contents));
+            existingItem.container._contentElement[0].replaceChildren(this._renderFile(path, format, data));
         } else if (this.layout.root.contentItems.length === 0) {
             this.layout.root.addChild(itemConfig);
         } else {
