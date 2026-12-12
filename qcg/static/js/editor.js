@@ -482,7 +482,7 @@ class Editor {
         // If an item already exists, replace it.
         // Otherwise, add to root or the first element.
         if (existingItem != null) {
-            existingItem.parent.replaceChild(existingItem, itemConfig);
+            existingItem.container._contentElement[0].replaceChildren(this._renderFile(path, format, contents));
         } else if (this.layout.root.contentItems.length === 0) {
             this.layout.root.addChild(itemConfig);
         } else {
