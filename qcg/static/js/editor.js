@@ -378,12 +378,33 @@ class Editor {
 
             // Render options.
             'showPrintMargin': false,
-            'theme': 'ace/theme/github',
 
             // Editor options.
             'highlightActiveLine': false,
             'highlightSelectedWord': false,
             'readOnly': readonly,
+        });
+
+        // Attach a function to make theme switching easy.
+        container.qcgSetBightMode = function(isLightMode) {
+            let theme = 'ace/theme/github_dark';
+            if (isLightMode) {
+                theme = 'ace/theme/github';
+            }
+
+            editor.setOptions({
+                'theme': theme,
+            });
+        };
+
+        // Set current brightness-based theme.
+        container.qcgSetBightMode(edq.util.brightness.isLightmode());
+
+        // Update the color scheme with the global settings.
+        edq.util.brightness.addBightmodeCallback(function(isLight) {
+            if (container != null) {
+                container.qcgSetBightMode(isLight);
+            }
         });
 
         // Use the class and path to get the correct element that we will put this function on.
@@ -393,13 +414,15 @@ class Editor {
             return editor.getValue();
         };
 
+        let finalContainer = container;
+
         // If this is an HTML file,
         // wrap the editor in a container that can switch between raw and rendered HTML.
         if (mime === 'text/html') {
-            container = this._createViewSwitcher(container, 'Raw HTML', this._createRenderedHTMLView(text), 'Rendered HTML');
+            finalContainer = this._createViewSwitcher(container, 'Raw HTML', this._createRenderedHTMLView(text), 'Rendered HTML');
         }
 
-        return container;
+        return finalContainer;
     }
 
     // Create a container that switches between two containers via a button.

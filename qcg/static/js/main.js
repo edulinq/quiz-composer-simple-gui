@@ -26,6 +26,16 @@ function homeHandler(request) {
     // TEST
 }
 
+function setLayoutBrightmodeTheme(isLight) {
+    let [activeMode, inactiveMode] = ['darkmode', 'lightmode'];
+    if (isLight) {
+        [activeMode, inactiveMode] = [inactiveMode, activeMode];
+    }
+
+    document.querySelector(`link[rel="stylesheet"].${inactiveMode}`).disabled = true;
+    document.querySelector(`link[rel="stylesheet"].${activeMode}`).disabled = false;
+}
+
 function initKeyboardShortcuts(editor) {
     document.addEventListener('keydown', function(event) {
         if ((event.code === 'KeyS') && (event.ctrlKey)) {
@@ -41,6 +51,9 @@ function main() {
     edq.util.brightness.initBrightmode();
     edq.util.table.enableSortingAll();
     edq.core.routing.init(ROUTES);
+
+    edq.util.brightness.addBightmodeCallback(setLayoutBrightmodeTheme);
+    setLayoutBrightmodeTheme(edq.util.brightness.isLightmode());
 
     // Initialize this client from the server.
     let initPromise = api.init_client().then(function(response) {
