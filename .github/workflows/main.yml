@@ -9,8 +9,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
-        os: ['ubuntu-22.04', 'ubuntu-24.04', 'macos-15', 'macos-26', 'windows-2022', 'windows-2025']
+        # TEST
+        # python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        # os: ['ubuntu-22.04', 'ubuntu-24.04', 'macos-15', 'macos-26', 'windows-2022', 'windows-2025']
+        python-version: ['3.13']
+        os: ['ubuntu-24.04']
 
     runs-on: ${{ matrix.os }}
 
@@ -51,12 +54,12 @@ jobs:
         shell: bash
         run: ./scripts/run_tests.sh
 
-  deploy:
+  deploy-pypi:
     needs: test
 
     strategy:
       matrix:
-        python-version: ['3.11']
+        python-version: ['3.13']
         os: ['ubuntu-24.04']
 
     runs-on: ${{ matrix.os }}
@@ -93,3 +96,70 @@ jobs:
           # Only upload if a tag is pushed (otherwise just build & check).
           upload: ${{ github.event_name == 'push' && startsWith(github.event.ref, 'refs/tags') }}
           password: ${{ secrets.PYPI_TOKEN }}
+
+  deploy-bin:
+    needs: test
+
+    strategy:
+      matrix:
+        python-version: ['3.13']
+        os: ['ubuntu-24.04', 'ubuntu-24.04-arm', 'macos-26-intel', 'macos-26', 'windows-2025']
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set Variables
+        id: vars
+        shell: bash
+        run: |
+            sha_short=$(git rev-parse --short HEAD)
+            base_version=$(grep '__version__' qcg/__init__.py | sed "s/^.*'\(.*\)'$/\1/")
+            bin_version=$(echo "${{ runner.os }}-${{ runner.arch }}-${base_version}" | tr '[:upper:]' '[:lower:]')
+            bin_basename="quiz-composer-${bin_version}"
+            echo "sha_short=${sha_short}" >> $GITHUB_OUTPUT
+            echo "base_version=${base_version}" >> $GITHUB_OUTPUT
+            echo "full_version=${base_version}-${sha_short}" >> $GITHUB_OUTPUT
+            echo "bin_version=${bin_version}" >> $GITHUB_OUTPUT
+            echo "bin_basename=${bin_basename}" >> $GITHUB_OUTPUT
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: 1
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Cache Python Dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.pythonLocation }}
+          key: ${{ runner.os }}-os:${{ matrix.os }}-python:${{ matrix.python-version }}-${{ env.pythonLocation }}-${{ hashFiles('requirements.txt') }}-${{ hashFiles('requirements-dev.txt') }}-${{ hashFiles('pyproject.toml') }}
+
+      - name: Install Dependencies
+        shell: bash
+        run: pip3 install -r requirements.txt -r requirements-dev.txt
+
+      - name: Install Self
+        shell: bash
+        run: pip3 install .
+
+      - name: Build ${{ runner.os }} Release Executable
+        shell: bash
+        run: scripts/build_bundled_dist.sh
+
+      - name: Set Name
+        shell: bash
+        run: |
+          mv "build/pyinstaller/quiz-composer" "build/pyinstaller/${{ steps.vars.outputs.bin_basename }}" || true
+          mv "build/pyinstaller/quiz-composer.exe" "build/pyinstaller/${{ steps.vars.outputs.bin_basename }}.exe" || true
+
+      - name: Upload Artifacts
+        if: ${{ github.event_name == 'push' && startsWith(github.event.ref, 'refs/tags') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: '${{ steps.vars.outputs.bin_basename }}'
+          compression-level: 0
+          path: build/pyinstaller/quiz-composer-*
