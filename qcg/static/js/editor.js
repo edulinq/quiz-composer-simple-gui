@@ -70,16 +70,23 @@ class Editor {
 
     layout = undefined;
 
+    // Existing/open tabs (even if they are not displayed.
     // {path: {format: layout component (tab), ...}, ...}.
     activeTabs = undefined;
 
+    // The curently selected tab.
     // TabContext
     selectedContext = undefined;
+
+    // Control settings for each source file.
+    // These will be remembered and used to initialize the controls each time the file is opened.
+    controlSettings = undefined;
 
     constructor(runtime) {
         this.runtime = runtime;
         this.activeTabs = {};
         this.selectedContext = undefined;
+        this.controlSettings = {};
 
         this._initElements();
 
@@ -96,7 +103,7 @@ class Editor {
         let targetFormats = [];
 
         // Add in any currently selected formats.
-        let selectedFormat = this.controlsElement.dataset.selectedFormat;
+        let selectedFormat = this.controlSettings[path].format;
         if ((selectedFormat != null) && (selectedFormat.length > 0) && (selectedFormat !== SOURCE_FORMAT)) {
             targetFormats.push(selectedFormat);
         }
@@ -168,52 +175,61 @@ class Editor {
         return this.element;
     }
 
-    // Initialize the editor controls for the given context (or this.selectedContext if not specified).
-    _initControls(context = undefined) {
+    // Initialize the editor controls for the currently selected context.
+    _initControls() {
         let self = this;
 
-        if (context == null) {
-            context = this.selectedContext;
+        if (this.selectedContext == null) {
+            return;
         }
 
-        let path = undefined;
-        let format = undefined;
-
-        if (context != null) {
-            path = context.path;
-            format = context.format;
+        let path = this.selectedContext.path;
+        if (path == null) {
+            return;
         }
+
+        let controls = [];
+
+        // Check for existing settings for this path.
+        if (!Object.hasOwn(this.controlSettings, path)) {
+            this.controlSettings[path] = {
+                'format': SOURCE_FORMAT,
+            };
+        }
+
+        let settings = this.controlSettings[path];
 
         let saveButton = document.createElement('button');
         saveButton.textContent = 'Save & Compile';
         saveButton.disabled = (path == null);
-
-        let selectLabel = document.createElement('label');
-        selectLabel.textContent = 'Compile as:';
-
-        let formatSelect = document.createElement('select');
-        formatSelect.disabled = (format != SOURCE_FORMAT);
-
-        let formats = (format === SOURCE_FORMAT) ? FORMAT_OPTIONS_FULL : FORMAT_OPTIONS_EMPTY;
-        this._setFormatSelectOptions(formatSelect, formats);
-        this.controlsElement.dataset.selectedFormat = formatSelect.value;
-
-        let fileLabel = document.createElement('span');
-        if (path != null) {
-            fileLabel.textContent = path;
-        }
-
-        // Register handlers.
+        controls.push(saveButton);
 
         saveButton.addEventListener('click', function(event) {
             self.saveAndCompile();
         });
 
+        let selectLabel = document.createElement('label');
+        selectLabel.textContent = 'Compile as:';
+        controls.push(selectLabel);
+
+        let formatSelect = document.createElement('select');
+        let allowedFormats = (edq.util.paths.ext(path) === '.json') ? FORMAT_OPTIONS_FULL : FORMAT_OPTIONS_EMPTY;
+        this._setFormatSelectOptions(formatSelect, allowedFormats);
+        controls.push(formatSelect);
+
+        // Set the initial format, and update the settings when it changes.
+        formatSelect.value = settings.format;
         formatSelect.addEventListener('change', function(event) {
-            self.controlsElement.dataset.selectedFormat = formatSelect.value;
+            settings.format = formatSelect.value;
         });
 
-        this.controlsElement.replaceChildren(saveButton, selectLabel, formatSelect, fileLabel);
+        let fileLabel = document.createElement('span');
+        controls.push(fileLabel);
+        if (path != null) {
+            fileLabel.textContent = path;
+        }
+
+        this.controlsElement.replaceChildren(...controls);
     }
 
     // Set the format options in the controls area.
