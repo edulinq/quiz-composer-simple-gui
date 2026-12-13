@@ -3,9 +3,10 @@ import * as api from './api.js';
 import * as edq from '/static/vendor/edq/js/edq.min.mjs';
 
 class DirListing extends edq.render.dirlisting.DirListing {
-    constructor(root, clickHandler) {
+    constructor(root, baseDir, clickHandler) {
         super({
             root: root,
+            baseDir: baseDir,
             listDirFunc: DirListing.listDirWithAPI,
             readFileFunc: DirListing.readFileWithAPI,
             fileClickHandler: clickHandler,

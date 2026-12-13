@@ -71,7 +71,7 @@ function main() {
             });
         };
 
-        let listing = new dirlisting.DirListing(runtime.rootDir, openFile);
+        let listing = new dirlisting.DirListing(runtime.rootDir, runtime.baseDir, openFile);
         listing.loadDir(runtime.baseDir);
 
         document.querySelector('.dirlisting-container').replaceChildren(listing.element);
