@@ -34,7 +34,7 @@ GUESS_QUIZ_KEYS: typing.Set[str] = set([
     'course_name',
 ])
 
-FORMAT_TEX_PDF: str = 'tex/pdf';
+FORMAT_TEX_PDF: str = 'tex/pdf'
 """ A special pseudo-format used to indicate we should ceate TeX and PDF output (if available). """
 
 def compile_file(

@@ -7,34 +7,49 @@ on:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13']
-        os: ['ubuntu-22.04', 'ubuntu-24.04', 'macos-14', 'macos-15', 'windows-2022', 'windows-2025']
+        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        os: ['ubuntu-22.04', 'ubuntu-24.04', 'macos-15', 'macos-26', 'windows-2022', 'windows-2025']
 
     runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Set Up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: 1
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Cache Python Dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.pythonLocation }}
-          key: ${{ runner.os }}-os:${{ matrix.os }}-python:${{ matrix.python-version }}-${{ env.pythonLocation }}-${{ hashFiles('pyproject.toml') }}-${{ hashFiles('requirements.txt') }}
+          key: ${{ runner.os }}-os:${{ matrix.os }}-python:${{ matrix.python-version }}-${{ env.pythonLocation }}-${{ hashFiles('requirements.txt') }}-${{ hashFiles('requirements-dev.txt') }}-${{ hashFiles('pyproject.toml') }}
 
-      - name: Install Python Dependencies
+      - name: Install Dependencies
         shell: bash
         run: pip3 install -r requirements.txt -r requirements-dev.txt
 
       - name: Check Python Version Compatibility
         shell: bash
-        run: vermin --no-tips --no-parse-comments --target=3.9- --violations qcg
+        run: scripts/check_python_version.sh
+
+      - name: Check Types
+        shell: bash
+        run: ./scripts/check_types.sh
+
+      - name: Check Lint
+        shell: bash
+        run: ./scripts/check_lint.sh
+
+      - name: Run Tests
+        shell: bash
+        run: ./scripts/run_tests.sh
 
   deploy:
     needs: test
@@ -42,28 +57,34 @@ jobs:
     strategy:
       matrix:
         python-version: ['3.11']
-        os: ['ubuntu-22.04']
+        os: ['ubuntu-24.04']
 
     runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set Up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: 1
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Cache Python Dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.pythonLocation }}
-          key: ${{ runner.os }}-os:${{ matrix.os }}-python:${{ matrix.python-version }}-${{ env.pythonLocation }}-${{ hashFiles('pyproject.toml') }}-${{ hashFiles('requirements.txt') }}
+          key: ${{ runner.os }}-os:${{ matrix.os }}-python:${{ matrix.python-version }}-${{ env.pythonLocation }}-${{ hashFiles('requirements.txt') }}-${{ hashFiles('requirements-dev.txt') }}-${{ hashFiles('pyproject.toml') }}
 
       - name: Install Python Dependencies
         shell: bash
         run: pip3 install -r requirements.txt -r requirements-dev.txt
+
+      - name: Generate Documentation
+        shell: bash
+        run: ./scripts/gen_docs.sh
 
       - name: Deploy
         uses: casperdcl/deploy-pypi@10cf4cd83fc885003a8d4f37f93a5a0f0fc2d2f4  # v2.4.1
