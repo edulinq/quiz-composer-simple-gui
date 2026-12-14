@@ -3,9 +3,12 @@ Start a webserver for the Quiz Composer.
 """
 
 import argparse
-import multiprocessing
+import os
+import subprocess
 import sys
+import threading
 import time
+import typing
 import webbrowser
 
 import edq.net.util
@@ -14,51 +17,75 @@ import quizcomp.cli.parser
 
 import qcg.server
 
+_server_done: bool = False  # pylint: disable=invalid-name
+
+FALLBACK_BROWSER_COMMANDS: typing.List[str] = [
+    'xdg-open',
+    '/usr/bin/xdg-open',
+    'firefox',
+    '/usr/bin/firefox',
+]
+
 def run_cli(args: argparse.Namespace) -> int:
     """ Run the CLI. """
 
     if (not edq.util.dirent.is_dir(args.base_dir, follow_symlinks = True)):
         raise ValueError(f"Project directory '{args.base_dir}' does not exist or is not a directory.")
 
-    # A queue that we will put something in if the server has been stopped.
-    server_done_queue: multiprocessing.SimpleQueue = multiprocessing.SimpleQueue()
-
     port = args.port
     if (port is None):
         port = edq.net.util.find_open_port()
 
     # Open a browser window in the background.
-    browser_open_process = None
+    browser_open_thread = None
     if (not args.no_browser):
-        browser_open_process = multiprocessing.Process(target = _open_browser, args = (server_done_queue, f"http://127.0.0.1:{port}"))
-        browser_open_process.start()
+        browser_open_thread = threading.Thread(target = _open_browser, args = (f"http://127.0.0.1:{port}", ))
+        browser_open_thread.start()
 
     try:
         qcg.server.run(args.base_dir, port = port)
     finally:
-        server_done_queue.put(True)
+        _server_done = True
 
-        if (browser_open_process is not None):
-            browser_open_process.join()
+        if (browser_open_thread is not None):
+            browser_open_thread.join()
 
     return 0
 
-def _open_browser(server_done_queue: multiprocessing.Queue, address: str, delay_secs: float = 0.5) -> None:
+def _open_browser(address: str, delay_secs: float = 0.5) -> None:
     """
     Wait a bit and then try to open a web browser.
     """
 
     # Check the queue for an indication to stop.
-    if (not server_done_queue.empty()):
+    if (_server_done):
         return
 
+    # Wait for the server to initialize.
     time.sleep(delay_secs)
 
     # Check the queue (again) for an indication to stop.
-    if (not server_done_queue.empty()):
+    if (_server_done):
         return
 
-    webbrowser.open(address)
+    env = dict(os.environ)
+    env.pop('LD_LIBRARY_PATH', None)
+
+    for command in FALLBACK_BROWSER_COMMANDS:
+        print(f"Using manual browser launching command: '{command}'.")
+        result = subprocess.run([command, address], shell = False, check = False, env = env)
+        if (result.returncode == 0):
+            return
+
+    # Ideally, we would use this first.
+    # But, because of the library loading issue this command will return true even on an error.
+    old_load_path = None
+    try:
+        old_load_path = os.environ.pop('LD_LIBRARY_PATH', None)
+        webbrowser.open(address)
+    finally:
+        if (old_load_path is not None):
+            os.environ['LD_LIBRARY_PATH'] = old_load_path
 
 def main() -> int:
     """ Get a parser, parse the args, and call run. """

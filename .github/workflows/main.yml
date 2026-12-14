@@ -9,11 +9,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # TEST
-        # python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
-        # os: ['ubuntu-22.04', 'ubuntu-24.04', 'macos-15', 'macos-26', 'windows-2022', 'windows-2025']
-        python-version: ['3.13']
-        os: ['ubuntu-24.04']
+        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        os: ['ubuntu-22.04', 'ubuntu-24.04', 'macos-15', 'macos-26', 'windows-2022', 'windows-2025']
 
     runs-on: ${{ matrix.os }}
 
@@ -97,13 +94,13 @@ jobs:
           upload: ${{ github.event_name == 'push' && startsWith(github.event.ref, 'refs/tags') }}
           password: ${{ secrets.PYPI_TOKEN }}
 
-  deploy-bin:
+  build-bins:
     needs: test
 
     strategy:
       matrix:
-        python-version: ['3.13']
-        os: ['ubuntu-24.04', 'ubuntu-24.04-arm', 'macos-26-intel', 'macos-26', 'windows-2025']
+        python-version: ['3.11']
+        os: ['ubuntu-22.04', 'ubuntu-22.04-arm', 'macos-15-intel', 'macos-15', 'windows-2022']
 
     runs-on: ${{ matrix.os }}
 
@@ -150,16 +147,39 @@ jobs:
         shell: bash
         run: scripts/build_bundled_dist.sh
 
-      - name: Set Name
+      - name: Set Binary Name
         shell: bash
         run: |
-          mv "build/pyinstaller/quiz-composer" "build/pyinstaller/${{ steps.vars.outputs.bin_basename }}" || true
-          mv "build/pyinstaller/quiz-composer.exe" "build/pyinstaller/${{ steps.vars.outputs.bin_basename }}.exe" || true
+          rm -rf dist
+          mkdir dist
+          ls -lh build/pyinstaller
+          mv "build/pyinstaller/quiz-composer.exe" "dist/${{ steps.vars.outputs.bin_basename }}.exe" || true
+          mv "build/pyinstaller/quiz-composer" "dist/${{ steps.vars.outputs.bin_basename }}.bin" || true
 
-      - name: Upload Artifacts
-        if: ${{ github.event_name == 'push' && startsWith(github.event.ref, 'refs/tags') }}
+      - name: Upload Artifact
         uses: actions/upload-artifact@v7
         with:
           name: '${{ steps.vars.outputs.bin_basename }}'
           compression-level: 0
-          path: build/pyinstaller/quiz-composer-*
+          path: dist/*
+
+  release:
+    needs: build-bins
+
+    permissions:
+      contents: write
+
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: dist/
+
+      - name: Release
+        if: ${{ github.event_name == 'push' && startsWith(github.event.ref, 'refs/tags') }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          tag: ${{ github.ref_name }}
+        run: gh release create ${tag} --title "Quiz Composer Simple GUI ${tag}" ./dist/*/*
