@@ -180,6 +180,10 @@ jobs:
         with:
           path: dist/
 
+      - name: Set Executable
+        shell: bash
+        run: chmod 770 ./dist/*/*
+
       - name: Release
         if: ${{ github.event_name == 'push' && startsWith(github.event.ref, 'refs/tags') }}
         env:
