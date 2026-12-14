@@ -90,7 +90,6 @@ def _serve_file(path: str, not_found_message: typing.Union[str, None] = None, **
 
     data = importlib.resources.files(qcg.static).joinpath(path).read_bytes()
 
-    code = http.HTTPStatus.OK
     headers = {}
 
     mime_info = mimetypes.guess_type(path)
@@ -99,6 +98,5 @@ def _serve_file(path: str, not_found_message: typing.Union[str, None] = None, **
 
     return qcg.model.HandlerResult(
         payload = data,
-        status = code,
         headers = headers,
     )

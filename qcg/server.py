@@ -210,6 +210,7 @@ ROUTES: typing.List[qcg.model.Route] = [
     qcg.model.Route(r'^/favicon.ico$', qcg.handlers.redirect('/static/favicon.ico')),
 
     qcg.model.Route(r'^/static/', qcg.handlers.static),
+    qcg.model.Route(r'^/findfile', qcg.dirent.find_file),
 
     qcg.common.build_api_route('init', init_client),
 

@@ -523,6 +523,22 @@ class Editor {
 
         renderedContainer.innerHTML = marked.parse(text);
 
+        for (const img of renderedContainer.querySelectorAll('img')) {
+            // Check the raw image source to see if it is a local path.
+            let source = img.getAttribute('src');
+            if (source.startsWith('http')) {
+                continue;
+            }
+
+            // This is a local image, rewrite the source to use a special endpoint.
+            let params = new URLSearchParams({
+                // Pull the basename out of the (non-raw) source.
+                'filename': edq.util.paths.basename(URL.parse(img.src).pathname),
+            });
+
+            img.src = `/findfile?${params.toString()}`;
+        }
+
         return renderedContainer;
     }
 
