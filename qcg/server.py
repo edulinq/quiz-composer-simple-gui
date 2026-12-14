@@ -210,8 +210,6 @@ ROUTES: typing.List[qcg.model.Route] = [
     qcg.model.Route(r'^/favicon.ico$', qcg.handlers.redirect('/static/favicon.ico')),
 
     qcg.model.Route(r'^/static/', qcg.handlers.static),
-    # TEST - Do we need the rewrite?
-    qcg.model.Route(r'^/js/', qcg.handlers.rewrite_prefix('^/js/', '/static/js/')),
 
     qcg.common.build_api_route('init', init_client),
 

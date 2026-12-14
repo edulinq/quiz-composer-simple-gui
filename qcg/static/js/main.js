@@ -4,10 +4,6 @@ import * as editorLib from './editor.js';
 
 import * as edq from '/static/vendor/edq/js/edq.min.mjs';
 
-const ROUTES = [
-    new edq.core.routing.RegexRoute('', homeHandler),
-]
-
 // Information about the current server-side runtime.
 class Runtime {
     quizcompVersion = '<unknown>';
@@ -21,10 +17,6 @@ class Runtime {
 }
 
 let runtime = new Runtime();
-
-function homeHandler(request) {
-    // TEST
-}
 
 function setLayoutBrightmodeTheme(isLight) {
     let [activeMode, inactiveMode] = ['darkmode', 'lightmode'];
@@ -50,7 +42,6 @@ function main() {
     edq.render.icons.replacePlaceholders();
     edq.util.brightness.initBrightmode();
     edq.util.table.enableSortingAll();
-    edq.core.routing.init(ROUTES);
 
     edq.util.brightness.addBightmodeCallback(setLayoutBrightmodeTheme);
     setLayoutBrightmodeTheme(edq.util.brightness.isLightmode());
@@ -65,9 +56,6 @@ function main() {
         let openFile = function(dirListing, path, dirent, event) {
             dirListing.readFile(path).then(function(contents) {
                 editor.openSourceFile(path, contents);
-
-                // TEST
-                // document.querySelector('.page-content').appendChild(edq.render.code.block(atob(contents)));
             });
         };
 
