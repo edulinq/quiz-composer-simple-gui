@@ -1,5 +1,6 @@
 import http
 import http.server
+import importlib.resources
 import logging
 import os
 import re
@@ -7,6 +8,7 @@ import typing
 import urllib.parse
 
 import edq.util.dirent
+import edq.util.encoding
 import edq.util.json
 import quizcomp
 import quizcomp.external.katex
@@ -15,11 +17,15 @@ import quizcomp.external.latex
 import qcg.common
 import qcg.dirent
 import qcg.handlers
+import qcg.static
 import qcg.qclib
 
 _logger = logging.getLogger(__name__)
 
 DEFAULT_PORT: int = 12345
+
+STATIC_WELCOME_FILE_RELPATH: str = 'docs/usage.md'
+""" Static path (must be POSIX-style) to the welcome page. """
 
 class Handler(http.server.BaseHTTPRequestHandler):
     """
@@ -199,6 +205,10 @@ def init_client(
         'katexAvailable': quizcomp.external.katex.is_available(),
         'baseDir': Handler._base_dir,
         'rootDir': edq.util.dirent.get_root(Handler._base_dir),
+        'welcomeFile': {
+            'name': 'welcome.md',
+            'contents': edq.util.encoding.to_base64(importlib.resources.files(qcg.static).joinpath(STATIC_WELCOME_FILE_RELPATH).read_bytes()),
+        },
     })
 
 ROUTES: typing.List[qcg.model.Route] = [

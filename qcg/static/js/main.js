@@ -53,6 +53,10 @@ function main() {
         let editor = new editorLib.Editor(runtime);
         initKeyboardShortcuts(editor);
 
+        if (runtime.welcomeFile != null) {
+            editor.openNoSaveFile(runtime.welcomeFile.name, runtime.welcomeFile.contents);
+        }
+
         let openFile = function(dirListing, path, dirent, event) {
             dirListing.readFile(path).then(function(contents) {
                 editor.openSourceFile(path, contents);

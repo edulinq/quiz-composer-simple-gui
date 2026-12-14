@@ -2,7 +2,12 @@ import * as api from './api.js';
 
 import * as edq from '/static/vendor/edq/js/edq.min.mjs';
 
+const NO_SAVE_FORMAT = '__no_save__';
 const SOURCE_FORMAT = '__source__';
+const NON_OUTPUT_FORMATS = [
+    NO_SAVE_FORMAT,
+    SOURCE_FORMAT,
+];
 
 const MIME_PREFIX_IMG = ['image'];
 const MIME_IMG = [];
@@ -54,7 +59,7 @@ class TabContext {
     path;
     format;
 
-    constructor(path, format = SOURCE_FORMAT) {
+    constructor(path, format) {
         this.path = path;
         this.format = format;
     }
@@ -100,18 +105,23 @@ class Editor {
 
         let path = this.selectedContext.path;
 
+        // Don't save a non-saving file.
+        if (this.selectedContext.format === NO_SAVE_FORMAT) {
+            return;
+        }
+
         let targetFormats = [];
 
-        // Add in any currently selected formats.
+        // Add in any currently selected formats that can be compiled.
         let selectedFormat = this.controlSettings[path].format;
-        if ((selectedFormat != null) && (selectedFormat.length > 0) && (selectedFormat !== SOURCE_FORMAT)) {
+        if ((selectedFormat != null) && (selectedFormat.length > 0) && (!NON_OUTPUT_FORMATS.includes(selectedFormat))) {
             targetFormats.push(selectedFormat);
         }
 
         // Check all the formats this source file has output open for.
         // We will need to compile them all.
         for (const currentFormat in this.activeTabs[path]) {
-            if (currentFormat !== SOURCE_FORMAT) {
+            if (!NON_OUTPUT_FORMATS.includes(currentFormat)) {
                 targetFormats.push(currentFormat);
             }
         }
@@ -146,6 +156,10 @@ class Editor {
         ;
 
         edq.render.loading.withPromise(savePromise, loadingOverlayTarget);
+    }
+
+    openNoSaveFile(name, contents) {
+        this._openTab(name, contents, NO_SAVE_FORMAT);
     }
 
     // Open a source file for editing.
@@ -185,6 +199,11 @@ class Editor {
 
         let path = this.selectedContext.path;
         if (path == null) {
+            return;
+        }
+
+        // Non-saving files don't have controls.
+        if (this.selectedContext.format === NO_SAVE_FORMAT) {
             return;
         }
 
@@ -453,9 +472,9 @@ class Editor {
         // If this is an HTML file,
         // wrap the editor in a container that can switch between raw and rendered HTML.
         if (mime === 'text/html') {
-            finalContainer = this._createViewSwitcher(this._createRenderedHTMLView(text), 'Rendered HTML', container, 'Raw HTML');
+            finalContainer = this._createViewSwitcher(this._createRenderedHTMLView(text), 'Rendered HTML', container, 'Source HTML');
         } else if (mime === 'text/markdown') {
-            finalContainer = this._createViewSwitcher(this._createRenderedMarkdownView(text), 'Rendered Markdown', container, 'Raw Markdown');
+            finalContainer = this._createViewSwitcher(this._createRenderedMarkdownView(text), 'Rendered Markdown', container, 'Source Markdown');
         }
 
         return finalContainer;
@@ -526,7 +545,15 @@ class Editor {
         for (const img of renderedContainer.querySelectorAll('img')) {
             // Check the raw image source to see if it is a local path.
             let source = img.getAttribute('src');
+
+            // Ignore HTTP sources.
             if (source.startsWith('http')) {
+                continue;
+            }
+
+            // Translate QCG static paths.
+            if (source.startsWith('/qcg/static')) {
+                img.src = source.replace('/qcg', '');
                 continue;
             }
 
@@ -546,7 +573,7 @@ class Editor {
         let id = `${format}__${path}`;
 
         let title = edq.util.paths.basename(path);
-        if (format !== SOURCE_FORMAT) {
+        if (!NON_OUTPUT_FORMATS.includes(format)) {
             title += ` (${FORMAT_OPTIONS_FULL[format]})`;
         }
 
@@ -674,7 +701,7 @@ class Editor {
     // Guess MIME type first via the format (if not source) and then via the extension.
     // Note that when the format is not source, then we are guessing for the compiled output of the source path.
     _guessMIME(path, format) {
-        if (format === SOURCE_FORMAT) {
+        if (NON_OUTPUT_FORMATS.includes(format)) {
             return edq.util.mime.guess_mime_from_ext(edq.util.paths.ext(path));
         }
 

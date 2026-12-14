@@ -14,6 +14,7 @@ Documentation Table of Contents:
    - [Command Line](#command-line)
    - [Web](#web)
      - [Keyboard Shortcuts](#keyboard-shortcuts)
+ - [Using the Web UI](/qcg/static/docs/usage.md)
  - [Known Issues](#known-issues)
    - [PDF Focus](#pdf-focus)
 
