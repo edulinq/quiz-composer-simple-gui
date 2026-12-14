@@ -453,9 +453,9 @@ class Editor {
         // If this is an HTML file,
         // wrap the editor in a container that can switch between raw and rendered HTML.
         if (mime === 'text/html') {
-            finalContainer = this._createViewSwitcher(container, 'Raw HTML', this._createRenderedHTMLView(text), 'Rendered HTML');
+            finalContainer = this._createViewSwitcher(this._createRenderedHTMLView(text), 'Rendered HTML', container, 'Raw HTML');
         } else if (mime === 'text/markdown') {
-            finalContainer = this._createViewSwitcher(container, 'Raw Markdown', this._createRenderedMarkdownView(text), 'Rendered Markdown');
+            finalContainer = this._createViewSwitcher(this._createRenderedMarkdownView(text), 'Rendered Markdown', container, 'Raw Markdown');
         }
 
         return finalContainer;
