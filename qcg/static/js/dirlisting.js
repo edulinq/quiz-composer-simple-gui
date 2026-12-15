@@ -10,6 +10,7 @@ class DirListing extends edq.render.dirlisting.DirListing {
             listDirFunc: DirListing.listDirWithAPI,
             readFileFunc: DirListing.readFileWithAPI,
             fileClickHandler: clickHandler,
+            cacheDirs: false,
         });
     }
 

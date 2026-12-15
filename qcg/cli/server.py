@@ -3,6 +3,7 @@ Start a webserver for the Quiz Composer.
 """
 
 import argparse
+import logging
 import os
 import subprocess
 import sys
@@ -17,6 +18,8 @@ import quizcomp.cli.parser
 
 import qcg.server
 
+_logger = logging.getLogger(__name__)
+
 _server_done: bool = False  # pylint: disable=invalid-name
 
 FALLBACK_BROWSER_COMMANDS: typing.List[str] = [
@@ -24,6 +27,8 @@ FALLBACK_BROWSER_COMMANDS: typing.List[str] = [
     '/usr/bin/xdg-open',
     'firefox',
     '/usr/bin/firefox',
+    'open',
+    '/usr/bin/open',
 ]
 
 def run_cli(args: argparse.Namespace) -> int:
@@ -44,6 +49,8 @@ def run_cli(args: argparse.Namespace) -> int:
 
     try:
         qcg.server.run(args.base_dir, port = port)
+    except KeyboardInterrupt:
+        _logger.info("Server interrupted, stopping.")
     finally:
         _server_done = True
 
@@ -72,7 +79,7 @@ def _open_browser(address: str, delay_secs: float = 0.5) -> None:
     env.pop('LD_LIBRARY_PATH', None)
 
     for command in FALLBACK_BROWSER_COMMANDS:
-        print(f"Using manual browser launching command: '{command}'.")
+        _logger.info("Using manual browser launching command: '%s'.", command)
         result = subprocess.run([command, address], shell = False, check = False, env = env)
         if (result.returncode == 0):
             return
