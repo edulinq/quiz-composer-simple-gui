@@ -358,7 +358,7 @@ class Editor {
     _renderFile(path, format, data) {
         let self = this;
 
-        let mime = this._guessMIME(path, format);
+        let mime = this._guessMIME(path, format, data);
         let mimePrefix = mime.split('/')[0];
         let classMime = mime.replace('/', '_');
 
@@ -700,13 +700,24 @@ class Editor {
 
     // Guess MIME type first via the format (if not source) and then via the extension.
     // Note that when the format is not source, then we are guessing for the compiled output of the source path.
-    _guessMIME(path, format) {
+    _guessMIME(path, format, data) {
         if (NON_OUTPUT_FORMATS.includes(format)) {
-            return edq.util.mime.guess_mime_from_ext(edq.util.paths.ext(path));
+            let mime = edq.util.mime.guess_mime_from_ext(edq.util.paths.ext(path), null);
+            if (mime != null) {
+                return mime;
+            }
         }
 
         if (Object.hasOwn(FORMAT_TO_MIME, format)) {
             return FORMAT_TO_MIME[format];
+        }
+
+        // If the data can be decoded to unicode, then just treat it like text.
+        try {
+            atob(data)
+            return 'text/plain';
+        } catch {
+            // Nothing
         }
 
         return edq.util.mime.UNOKNWN_MIME;
