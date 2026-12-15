@@ -410,14 +410,17 @@ class Editor {
 
     _renderCodeEditor(path, format, mime, text) {
         let extension = edq.util.paths.ext(path);
-        let readonly = (format !== SOURCE_FORMAT);
 
         let container = document.createElement('div');
-
-        let mode = EXTENSION_TO_ACE_MODE[extension] ?? DEFAULT_ACE_MODE;
-
         container.classList.add('code-editor');
         container.textContent = text;
+
+        let readonly = (format !== SOURCE_FORMAT);
+        if (readonly) {
+            container.classList.add('readonly');
+        }
+
+        let mode = EXTENSION_TO_ACE_MODE[extension] ?? DEFAULT_ACE_MODE;
 
         let editor = ace.edit(container);
 
@@ -575,6 +578,11 @@ class Editor {
         let title = edq.util.paths.basename(path);
         if (!NON_OUTPUT_FORMATS.includes(format)) {
             title += ` (${FORMAT_OPTIONS_FULL[format]})`;
+        }
+
+        let readonly = (format !== SOURCE_FORMAT);
+        if (readonly) {
+            title += ' [Read Only]';
         }
 
         let itemConfig = {

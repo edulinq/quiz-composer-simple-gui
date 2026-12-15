@@ -87,6 +87,11 @@
     object-fit: contain;
 }
 
+.code-editor.readonly,
+.code-editor.readonly .ace_content {
+    cursor: not-allowed;
+}
+
 .view-switcher {
     display: flex;
     flex-direction: column;
