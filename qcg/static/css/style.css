@@ -1,5 +1,22 @@
 :root {
-    --headfoot-max-width: 95svw;
+    --headfoot-max-width: 100svw;
+}
+
+.page {
+    height: 100svh;
+    width: 100svw;
+}
+
+.page > .header,
+.page > .footer {
+    height: 2.5rem;
+    padding: 0.25rem 2rem;
+}
+
+.site-header {
+    padding: 0;
+    width: 100%;
+    height: 100%;
 }
 
 .site-branding {
@@ -8,6 +25,7 @@
 
 .page-content {
     width: calc(100svw - 2rem);
+    height: calc(100svh - 8rem);
     padding: 1rem;
 
     display: flex;
@@ -37,6 +55,9 @@
 
 .edq-dir-listing .dirents {
     flex-grow: 1;
+
+    max-height: calc(100svh - 11rem);
+    overflow-y: scroll;
 }
 
 .editor-container {
