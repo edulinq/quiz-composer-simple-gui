@@ -1,102 +1,128 @@
 # Quiz Composer Simple GUI
 
-A simple and self-contained server and web GUI for the [Quiz Composer](https://github.com/edulinq/quiz-composer).
+A simple and self-contained web GUI for the [Quiz Composer](https://github.com/edulinq/quiz-composer).
 
-Sample quizzes that demonstrate all question types are available
-[in the CSE Cracks course](https://github.com/eriq-augustine/cse-cracks-course/tree/main/quizzes).
+This README will cover how to install and start the GUI,
+for instructions on how to use the GUI,
+see the [usage documentation](/qcg/static/docs/usage.md).
 
-Documentation Table of Contents:
- - [Installation / Requirements](#installation--requirements)
-   - [Python](#python)
-   - [PDF Files](#pdf-files)
-   - [Math Equations in HTML](#math-equations-in-html)
- - [Usage](#usage)
-   - [Command Line](#command-line)
-   - [Web](#web)
-     - [Keyboard Shortcuts](#keyboard-shortcuts)
+Quick Links:
+
+ - [Quick Start for Non-Coders](#quick-start-for-non-coders)
+ - [Running the Quiz Composer](#running-the-quiz-composer)
+   - [Executable Download](#executable-download)
+   - [Python (PyPi) Package](#python-pypi-package)
+   - [Download Source](#download-source)
+ - [PDF Files](#pdf-files)
+ - [Math Equations in HTML](#math-equations-in-html)
  - [Using the Web UI](/qcg/static/docs/usage.md)
- - [Known Issues](#known-issues)
-   - [PDF Focus](#pdf-focus)
+ - [Sample Quizzes](https://github.com/eriq-augustine/cse-cracks-course/tree/main/quizzes)
 
-## Installation / Requirements
+## Quick Start for Non-Coders
 
-### Python
+The fastest way to run the Quiz Composer is to:
 
-This project requires [Python](https://www.python.org/) >= 3.9.
+ 1) Download an executable from the [Releases Page](https://github.com/edulinq/quiz-composer-simple-gui/releases) that matches your system.
+    (For Mac users which a computer built after 2022, you probably want the "arm64" version.)
+ 2) Double-Click the downloaded executable.
+    (You may have to give your computer permission to run this program.)
+ 3) A web browser and a terminal windows should have opened.
+    You can use the Quiz Composer in the browser window.
+    If a browser window did not open, you can use the link in the terminal window or try [this link](http://127.0.0.1:30000).
+ 4) When finished, close the terminal window.
 
-The project can be installed from PyPi with:
-```
-pip install edq-quizcomp-simple-gui
-```
+## Running the Quiz Composer
 
-Standard Python requirements are listed in `pyproject.toml`.
-The project and Python dependencies can be installed from source with:
-```
-pip3 install .
-```
+This section covers the three main ways of installing/running this project:
+ 1) [Executable Download](#executable-download)
+ 2) [Python (PyPi) Package](#python-pypi-package)
+ 3) [Download Source](#download-source)
 
-### PDF Files
+### Executable Download
 
-To compile PDF files,
-see the [Quiz Composer documentation](https://github.com/edulinq/quiz-composer?tab=readme-ov-file#pdf-files).
+You can use pre-built executables to use the Quiz Composer without the need to install any additional tools (aside from a web browser).
 
-### Math Equations in HTML
+First, you will need to download an executable from the
+[Releases Page](https://github.com/edulinq/quiz-composer-simple-gui/releases) that matches your system.
+You can see all the available executables for a version under the "Assets" collapsible section.
+Each executable is specific to an operating system (`linux`, `windows`, and `mac`) and architecture (`x86` and `arm64`).
+If you are having trouble figuring out which executable to download, here are some tips:
 
-To output equations in HTML documents (which includes Canvas),
-see the [Quiz Composer documentation](https://github.com/edulinq/quiz-composer?tab=readme-ov-file#math-equations-in-html).
+ - Mac
+   - If your computer was built after 2022, then you probably want the `macos-arm64` version.
+   - Otherwise, you probably want `macos-x86`.
+ - Linux
+   - Open a terminal and run `uname -a`.
 
-## Usage
+Once you have downloaded your executable, double-click it.
+You may have to give your computer permission to run this program.
 
-### Command Line
+A web browser and a terminal windows should have opened.
+You can use the Quiz Composer in the browser window.
+If a browser window did not open,
+you can use the link in the terminal window or try [this link](http://127.0.0.1:30000).
 
-To use this project, you first need to start the web server and then navigate to the web page.
+When finished, close the terminal window.
 
-To start the server, use the `qcg.cli.server` Python module and point it to your Quiz Composer project.
-For example, to point to the sample quiz mentioned above, we could do
-(assuming we already downloaded the example repository):
+### Python (PyPi) Package
+
+This project is available on PyPi as the [edq-quizcomp-simple-gui](https://pypi.org/project/edq-quizcomp-simple-gui/) package.
+[Python](https://www.python.org) (version >= 3.9) is required.
+Download and install it using whatever Python package manager you like the best.
+For example, you can use pip:
 ```sh
-python3 -m qcg.cli.server cse-cracks-course/quizzes/regex
+pip3 install edq-quizcomp-simple-gui
 ```
 
-This should open a web browser to our editor,
-but if not we can navigate to the page manually at;
-[127.0.0.1:12345](http://127.0.0.1:12345).
+Once installed, you can run it with:
+```sh
+python3 -m qcg.cli.server
+```
 
-You can change the port and other settings on the command line.
-Use the `--help` flag to see all the options:
+A browser window should have been opened.
+If not, follow the link printed in the terminal.
+
+You can stop the server with Ctrl-C.
+
+You can specify a directory you want to use as your base directory as a command-line argument.
+For example:
+```sh
+python3 -m qcg.cli.server ~/code/cse-cracks-course/quizzes
+```
+
+Additional options can be seen with the `--help` flag:
 ```sh
 python3 -m qcg.cli.server --help
 ```
 
-### Web
+### Download Source
 
-Once you are in the web editor,
-you should see your project directory displayed as a file tree on the left side of the screen.
-To the right of that is the code editor area.
-You can click directories to expand them, and double click files to open them in the editor area.
+The source code for this project is available in [this repository](https://github.com/edulinq/quiz-composer-simple-gui).
 
-When you have an editable file related to a quiz open and selected in the editor,
-then the "Save & Compile" option/button above the code editor will activate
-with the available output options in the drop down menu to the right of the button.
-The "-" option means that you just want to save your current file.
-You may select any other available output format from the drop down menu.
-(Note that the "pdf" option will not be available if they cannot be compiled on your system (see [this documentation](#pdf-files))).
-With your format selected,
-the "Save & Compile" button will now save your current file and compile your current quiz or question.
-Once completed, the compilation output will appear in a new editor tab.
-Saving a file will always cause exiting output tabs to recompile.
+This project requires [Python](https://www.python.org/) >= 3.9.
+The project follows fairly standard Python conventions.
 
-### Keyboard Shortcuts
+Typical setup steps may look like:
+```sh
+git clone git@github.com:edulinq/quiz-composer-simple-gui.git
 
-| Key             | Action |
-|-----------------|--------|
-| `control` + `s` | Save and Compile. This is the same as clicking the "Save & Compile" button. |
+cd quiz-composer-simple-gui
 
-# Known Issues
+# Make / activate virtual environment.
 
-## PDF Focus
+pip3 install -r requirements.txt -r requirements-dev.txt
+```
 
-How PDFs are rendered is largely handled by your browser.
-As such, we have less control over how exactly they are displayed and how they interact with the rest of the UI.
-You may find some issues when working with PDFs such as not being able to focus the PDF when clicking between editor tabs.
-Sometimes clicking multiple times or clicking on the tab's header can help.
+See the [Python (PyPi) Package](#python-pypi-package) section for instructions on running the server.
+
+See [docs/development.md](docs/development.md) for development notes.
+
+## PDF Files
+
+To compile PDF files,
+see the [Quiz Composer documentation](https://github.com/edulinq/quiz-composer?tab=readme-ov-file#pdf-files).
+
+## Math Equations in HTML
+
+To output equations in HTML documents (which includes Canvas),
+see the [Quiz Composer documentation](https://github.com/edulinq/quiz-composer?tab=readme-ov-file#math-equations-in-html).
