@@ -4,12 +4,9 @@ Start a webserver for the Quiz Composer.
 
 import argparse
 import logging
-import os
-import subprocess
 import sys
 import threading
 import time
-import typing
 import webbrowser
 
 import edq.net.util
@@ -21,15 +18,6 @@ import qcg.server
 _logger = logging.getLogger(__name__)
 
 _server_done: bool = False  # pylint: disable=invalid-name
-
-FALLBACK_BROWSER_COMMANDS: typing.List[str] = [
-    'xdg-open',
-    '/usr/bin/xdg-open',
-    'firefox',
-    '/usr/bin/firefox',
-    'open',
-    '/usr/bin/open',
-]
 
 def run_cli(args: argparse.Namespace) -> int:
     """ Run the CLI. """
@@ -75,24 +63,7 @@ def _open_browser(address: str, delay_secs: float = 0.5) -> None:
     if (_server_done):
         return
 
-    env = dict(os.environ)
-    env.pop('LD_LIBRARY_PATH', None)
-
-    for command in FALLBACK_BROWSER_COMMANDS:
-        _logger.info("Using manual browser launching command: '%s'.", command)
-        result = subprocess.run([command, address], shell = False, check = False, env = env)
-        if (result.returncode == 0):
-            return
-
-    # Ideally, we would use this first.
-    # But, because of the library loading issue this command will return true even on an error.
-    old_load_path = None
-    try:
-        old_load_path = os.environ.pop('LD_LIBRARY_PATH', None)
-        webbrowser.open(address)
-    finally:
-        if (old_load_path is not None):
-            os.environ['LD_LIBRARY_PATH'] = old_load_path
+    webbrowser.open(address)
 
 def main() -> int:
     """ Get a parser, parse the args, and call run. """

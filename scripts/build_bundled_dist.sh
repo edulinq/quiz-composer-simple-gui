@@ -17,15 +17,17 @@ function main() {
 
     cd "${ROOT_DIR}"
 
-    pyinstaller \
-        --onefile \
-        --noconfirm \
-        --distpath build/pyinstaller \
-        --specpath build/pyinstaller \
-        --name quiz-composer \
-        --collect-all qcg \
-        --collect-all quizcomp \
-        --windowed \
+    python3 -m nuitka \
+        --mode=onefile \
+        --follow-imports \
+        --include-package=qcg \
+        --include-package=quizcomp \
+        --include-package-data=qcg \
+        --include-package-data=quizcomp:*template* \
+        --output-dir=build/nuitka \
+        --output-filename=quiz-composer.bin \
+        --deployment \
+        --assume-yes-for-downloads \
         qcg/cli/server.py
 
     return 0

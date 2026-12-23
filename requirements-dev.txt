@@ -1,6 +1,6 @@
 mypy>=1.14.1
+Nuitka[onefile]==4.4.4
 pdoc>=14.7.0
-pyinstaller>=6.22.3
 twine
 vermin
 
