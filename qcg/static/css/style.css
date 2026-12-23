@@ -145,3 +145,10 @@
 
     padding: 0 0.5rem;
 }
+
+.view-switcher .qc-form-editor {
+    width: inherit;
+    overflow: scroll;
+
+    padding: 0 0.5rem;
+}

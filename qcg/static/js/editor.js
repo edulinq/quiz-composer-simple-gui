@@ -1,4 +1,5 @@
 import * as api from './api.js';
+import * as qclib from './qclib.js';
 
 import * as edq from '/static/vendor/edq/js/edq.min.mjs';
 
@@ -402,7 +403,7 @@ class Editor {
             pdfView.type = 'application/pdf';
             pdfView.data = `data:application/pdf;base64,${pdfB64}`;
 
-            container = this._createViewSwitcher(pdfView, 'PDF', container, 'LaTeX');
+            container = this._createViewSwitcher(pdfView, 'View PDF', container, 'View LaTeX');
         }
 
         return container;
@@ -466,21 +467,32 @@ class Editor {
         // Use the class and path to get the correct element that we will put this function on.
         container.classList.add('qcg-content-source');
         container.dataset.path = path;
+
         container.qcgGetFileContents = function() {
             return editor.getValue();
         };
 
-        let finalContainer = container;
+        container.qcgSetFileContents = function(text) {
+            return editor.setValue(text);
+        };
 
-        // If this is an HTML file,
-        // wrap the editor in a container that can switch between raw and rendered HTML.
+        return this._maybeCreateViewSwitcher(container, path, format, mime, text);
+    }
+
+    // Check if the element (presumably a code editor for the given text) should be wrapped in a view switcher.
+    // If the content should be wrapped, return the new switcher as an element.
+    // Otherwise, return the passed in element.
+    _maybeCreateViewSwitcher(container, path, format, mime, text) {
         if (mime === 'text/html') {
-            finalContainer = this._createViewSwitcher(this._createRenderedHTMLView(text), 'Rendered HTML', container, 'Source HTML');
+            container = this._createViewSwitcher(this._createRenderedHTMLView(text), 'View Rendered HTML', container, 'View Source HTML');
         } else if (mime === 'text/markdown') {
-            finalContainer = this._createViewSwitcher(this._createRenderedMarkdownView(text), 'Rendered Markdown', container, 'Source Markdown');
+            container = this._createViewSwitcher(this._createRenderedMarkdownView(text), 'View Rendered Markdown', container, 'View Source Markdown');
+        } else if ((mime === 'application/json') && (qclib.sniffObjectType(text) != null)) {
+            let jsonEditor = qclib.createFormEditor(container.qcgGetFileContents, container.qcgSetFileContents);
+            container = this._createViewSwitcher(jsonEditor, 'Edit as Form', container, 'Edit as JSON');
         }
 
-        return finalContainer;
+        return container;
     }
 
     // Create a container that switches between two containers via a button.
@@ -515,7 +527,7 @@ class Editor {
 
             activeContainer.classList.remove('hidden');
             inactiveContainer.classList.add('hidden');
-            switchButton.textContent = `View ${activeLabel}`;
+            switchButton.textContent = `${activeLabel}`;
         };
 
         // Start with the first container.

@@ -30,7 +30,8 @@ On the right side of the page you will see the editor.
 The top bar of the editor is where different file controls and actions will appear.
 Below the controls is the editor area.
 All files you open will open in the editor area.
-You can drag editor tabs into various different configurations.
+You can drag editor tabs around by their named tab (near the top),
+and move them into various different configurations.
 
 ## Saving and Compiling
 
