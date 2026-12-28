@@ -476,21 +476,66 @@ class Editor {
             return editor.setValue(text);
         };
 
-        return this._maybeCreateViewSwitcher(container, path, format, mime, text);
+        return this._maybeCreateViewSwitcher(editor, container, path, format, mime, text);
     }
 
     // Check if the element (presumably a code editor for the given text) should be wrapped in a view switcher.
     // If the content should be wrapped, return the new switcher as an element.
     // Otherwise, return the passed in element.
-    _maybeCreateViewSwitcher(container, path, format, mime, text) {
+    _maybeCreateViewSwitcher(editor, container, path, format, mime, text) {
         if (mime === 'text/html') {
             container = this._createViewSwitcher(this._createRenderedHTMLView(text), 'View Rendered HTML', container, 'View Source HTML');
         } else if (mime === 'text/markdown') {
             container = this._createViewSwitcher(this._createRenderedMarkdownView(text), 'View Rendered Markdown', container, 'View Source Markdown');
-        } else if ((mime === 'application/json') && (qclib.sniffObjectType(text) != null)) {
-            let jsonEditor = qclib.createFormEditor(container.qcgGetFileContents, container.qcgSetFileContents);
-            container = this._createViewSwitcher(jsonEditor, 'Edit as Form', container, 'Edit as JSON');
+        } else if ((mime === 'application/json') && (qclib.sniffObjectType(text) != null)) {    
+            container = this._createJSONCodeSwitcher(editor, container);
         }
+
+        return container;
+    }
+
+    // Create a view switcher for a JSON document.
+    // The canonnical JSON (that will be saved) will be held in a common location that can be updated by either side.
+    _createJSONCodeSwitcher(editor, textEditorContainer) {
+        let commonJSONText = textEditorContainer.qcgGetFileContents();
+
+        let getText = function() {
+            return commonJSONText;
+        };
+
+        let jsonEditor = undefined;
+
+        let setText = function(text, source = undefined) {
+            // Don't do anything on no update.
+            if (text === commonJSONText) {
+                return;
+            }
+
+            commonJSONText = text;
+
+            // Set the text in the unused view.
+            if (source === 'raw') {
+                jsonEditor.setFormData(text);
+            } else if (source === 'form') {
+                editor.setValue(text, -1);
+            }
+        };
+
+        editor.getSession().on('change', function() {
+            let newText = editor.getValue();
+            if (newText.length === 0) {
+                // The editor will send two updates, one to clear (with an empty string) and one to update with full text.
+                return;
+            }
+
+            setText(newText, 'raw');
+        });
+
+        jsonEditor = qclib.createFormEditor(getText, (text) => (setText(text, 'form')));
+        let container = this._createViewSwitcher(jsonEditor, 'Edit as Form', textEditorContainer, 'Edit as JSON');
+
+        container.qcgGetFileContents = getText;
+        container.qcgSetFileContents = setText;
 
         return container;
     }

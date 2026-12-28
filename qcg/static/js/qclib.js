@@ -25,6 +25,7 @@ function createFormEditor(getTextFunc, setTextFunc) {
         throw new Error('No QuizComposer object type detected.');
     }
 
+    // TEST - Show error screen on invalid JSON.
     let data = JSON.parse(text);
     let inputFields = undefined;
 
@@ -36,15 +37,29 @@ function createFormEditor(getTextFunc, setTextFunc) {
         throw new Error(`Unknown Quiz Composer object type: '${type}'.`);
     }
 
-    // TEST Register for updates.
+    let fieldSet = new edq.model.field.FieldSet(inputFields);
 
-    let fieldSet = new edq.model.field.FieldSet(inputFields, {
-        includeSubmitButton: false,
+    // TEST - Catch extra values (that don't have fields).
+    fieldSet.setValues(data);
+
+    fieldSet.element.addEventListener('change', function() {
+        setTextFunc(edq.util.json.pretty(fieldSet.getValues()));
     });
 
     let container = document.createElement('div');
     container.classList.add('qc-form-editor');
     container.replaceChildren(fieldSet.element);
+
+    container.setFormData = function(newText) {
+        // TEST - On error, show an error screen.
+        let newData = {};
+        try {
+            newData = JSON.parse(newText);
+            fieldSet.setValues(newData);
+        } catch {
+            return;
+        }
+    };
 
     return container;
 }
@@ -77,16 +92,14 @@ function makeInputFieldsForQuestion(data) {
     return fields;
 }
 
-// TEST
 function makeInputFieldsForQuiz(data) {
     let baseFields = getCommonBaseFields('quiz', data);
+    let advancedFields = [];
     let attributeFields = getCommonAttributeFields('quiz');
     let hintFields = getCommonHintFields('quiz');
     let styleFields = getCommonStyleFields('quiz');
 
-    let fields = baseFields;
-
-    fields.push(
+    baseFields.push(
         new edq.model.field.TextAreaField({
             name: 'description',
             label: 'Description',
@@ -129,6 +142,9 @@ function makeInputFieldsForQuiz(data) {
             },
             defaultValue: undefined,
         }),
+    );
+
+    advancedFields.push(
         new edq.model.field.RadioField({
             name: 'publish',
             label: 'Publish',
@@ -186,16 +202,41 @@ function makeInputFieldsForQuiz(data) {
         }),
     );
 
-    // TEST - Attributes
-    fields.push(...attributeFields);
+    let fields = baseFields;
 
-    // TEST - Hints
-    fields.push(...hintFields);
+    fields.push(new edq.model.field.FieldGrouping(advancedFields, {
+        name: 'advanced',
+        label: 'Advanced Fields',
+        collapse: true,
+        startCollapsed: true,
+        outputStyle: 'outer',
+    }));
 
-    // TEST - Style
-    fields.push(...styleFields);
+    fields.push(new edq.model.field.FieldGrouping(attributeFields, {
+        name: 'attributes',
+        label: 'Atributes',
+        collapse: true,
+        startCollapsed: true,
+        outputStyle: 'inner',
+    }));
 
-    // Need "extra" area for extra fields we are not matching.
+    fields.push(new edq.model.field.FieldGrouping(hintFields, {
+        name: 'hints',
+        label: 'Hints',
+        collapse: true,
+        startCollapsed: true,
+        outputStyle: 'inner',
+    }));
+
+    fields.push(new edq.model.field.FieldGrouping(styleFields, {
+        name: 'style',
+        label: 'Style',
+        collapse: true,
+        startCollapsed: true,
+        outputStyle: 'inner',
+    }));
+
+    // TEST - Need "extra" area for extra fields we are not matching.
 
     return fields;
 }

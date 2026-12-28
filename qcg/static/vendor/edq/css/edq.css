@@ -699,6 +699,16 @@ html body .hidden {
 .pointer {
     cursor: pointer;
 }
+
+.collapse {
+    transition: max-height 0.125s;
+    max-height: 0 !important;
+    overflow: hidden !important;
+}
+
+.collapsible {
+    max-height: 100svh;
+}
 /* EduLinq Base HTML Elements */
 
 * {
@@ -1095,6 +1105,25 @@ div.nav-item > a {
     display: flex;
     flex-direction: row;
     gap: 0.25rem;
+}
+
+.edq-field-fieldgrouping > .body {
+    border-left-color: var(--color-active-outline);
+    border-left-width: 4px;
+    border-left-style: solid;
+}
+
+.edq-field-fieldgrouping > label .collapse-control {
+    margin-left: 1em;
+    vertical-align: middle;
+}
+
+.edq-field-fieldgrouping > .body > fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    margin: 0.5em 1em;
 }
 /* EduLinq Table Style */
 
