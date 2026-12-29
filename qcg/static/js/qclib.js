@@ -25,22 +25,16 @@ function createFormEditor(getTextFunc, setTextFunc) {
         throw new Error('No QuizComposer object type detected.');
     }
 
-    // TEST - Show error screen on invalid JSON.
-    let data = JSON.parse(text);
     let inputFields = undefined;
-
     if (type === OBJECT_TYPE_QUESTION) {
-        inputFields = makeInputFieldsForQuestion(data);
+        inputFields = makeInputFieldsForQuestion();
     } else if (type === OBJECT_TYPE_QUIZ) {
-        inputFields = makeInputFieldsForQuiz(data);
+        inputFields = makeInputFieldsForQuiz();
     } else {
         throw new Error(`Unknown Quiz Composer object type: '${type}'.`);
     }
 
     let fieldSet = new edq.model.field.FieldSet(inputFields);
-
-    // TEST - Catch extra values (that don't have fields).
-    fieldSet.setValues(data);
 
     fieldSet.element.addEventListener('change', function() {
         setTextFunc(edq.util.json.pretty(fieldSet.getValues()));
@@ -48,25 +42,49 @@ function createFormEditor(getTextFunc, setTextFunc) {
 
     let container = document.createElement('div');
     container.classList.add('qc-form-editor');
-    container.replaceChildren(fieldSet.element);
+
+    let errorScreen = document.createElement('div');
+    errorScreen.classList.add('error-screen', 'hidden');
+    errorScreen.innerHTML = `
+        <p>JSON is invalid, cannot use form editor.</p>
+        <p>Fix errors in raw JSON editor befor using the form editor.</p>
+    `;
+
+    container.replaceChildren(fieldSet.element, errorScreen);
 
     container.setFormData = function(newText) {
-        // TEST - On error, show an error screen.
-        let newData = {};
-        try {
-            newData = JSON.parse(newText);
-            fieldSet.setValues(newData);
-        } catch {
-            return;
-        }
+        setFormData(errorScreen, fieldSet, newText);
     };
+
+    setFormData(errorScreen, fieldSet, text);
 
     return container;
 }
 
+function setFormData(errorScreen, fieldSet, text) {
+    let data = undefined;
+    try {
+        data = JSON.parse(text);
+    } catch {
+        // JSON is invalid.
+    }
+
+    if (edq.util.objects.isObject(data)) {
+        // TEST - Catch extra values (that don't have fields).
+        fieldSet.setValues(data);
+
+        fieldSet.element.classList.remove('hidden');
+        errorScreen.classList.add('hidden');
+    } else {
+        fieldSet.element.classList.add('hidden');
+        errorScreen.classList.remove('hidden');
+    }
+}
+
+
 // TEST
-function makeInputFieldsForQuestion(data) {
-    let baseFields = getCommonBaseFields('question', data);
+function makeInputFieldsForQuestion() {
+    let baseFields = getCommonBaseFields('question');
     let attributeFields = getCommonAttributeFields('question');
     let hintFields = getCommonHintFields('question');
     let styleFields = getCommonStyleFields('question');
@@ -92,8 +110,8 @@ function makeInputFieldsForQuestion(data) {
     return fields;
 }
 
-function makeInputFieldsForQuiz(data) {
-    let baseFields = getCommonBaseFields('quiz', data);
+function makeInputFieldsForQuiz() {
+    let baseFields = getCommonBaseFields('quiz');
     let advancedFields = [];
     let attributeFields = getCommonAttributeFields('quiz');
     let hintFields = getCommonHintFields('quiz');
@@ -241,14 +259,13 @@ function makeInputFieldsForQuiz(data) {
     return fields;
 }
 
-function getCommonBaseFields(label, data) {
+function getCommonBaseFields(label) {
     return [
         new edq.model.field.TextField({
             name: 'name',
             required: true,
             label: 'Name',
             description: `The name for this ${label}.`,
-            defaultValue: data['name'],
         }),
 
         new edq.model.field.IntegerField({

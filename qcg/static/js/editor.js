@@ -503,7 +503,15 @@ class Editor {
             return commonJSONText;
         };
 
-        let jsonEditor = undefined;
+        // Attach a status bar to the raw JSON editor.
+        let statusBar = document.createElement('div');
+        statusBar.classList.add('status-bar');
+
+        let newTextEditorContainer = document.createElement('div');
+        newTextEditorContainer.classList.add('json-raw-editor');
+        newTextEditorContainer.replaceChildren(statusBar, textEditorContainer);
+
+        let formEditor = undefined;
 
         let setText = function(text, source = undefined) {
             // Don't do anything on no update.
@@ -515,7 +523,7 @@ class Editor {
 
             // Set the text in the unused view.
             if (source === 'raw') {
-                jsonEditor.setFormData(text);
+                formEditor.setFormData(text);
             } else if (source === 'form') {
                 editor.setValue(text, -1);
             }
@@ -528,16 +536,33 @@ class Editor {
                 return;
             }
 
+            try {
+                JSON.parse(newText);
+
+                statusBar.textContent = 'JSON is valid.';
+                statusBar.classList.remove('theme-error');
+            } catch (error) {
+                if (!(error instanceof SyntaxError)) {
+                    throw error;
+                }
+
+                statusBar.textContent = `JSON is invalid: ${error.message}`;
+                statusBar.classList.add('theme-error');
+            }
+
             setText(newText, 'raw');
         });
 
-        jsonEditor = qclib.createFormEditor(getText, (text) => (setText(text, 'form')));
-        let container = this._createViewSwitcher(jsonEditor, 'Edit as Form', textEditorContainer, 'Edit as JSON');
+        editor.setValue(commonJSONText, -1);
 
-        container.qcgGetFileContents = getText;
-        container.qcgSetFileContents = setText;
+        formEditor = qclib.createFormEditor(getText, (text) => (setText(text, 'form')));
 
-        return container;
+        let switcherContainer = this._createViewSwitcher(formEditor, 'Edit as Form', newTextEditorContainer, 'Edit as JSON');
+
+        switcherContainer.qcgGetFileContents = getText;
+        switcherContainer.qcgSetFileContents = setText;
+
+        return switcherContainer;
     }
 
     // Create a container that switches between two containers via a button.

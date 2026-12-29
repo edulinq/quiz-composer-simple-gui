@@ -152,3 +152,25 @@
 
     padding: 0 0.5rem;
 }
+
+.view-switcher .qc-form-editor > .error-screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+
+    padding-top: 2em;
+}
+
+.view-switcher .json-raw-editor {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 1em;
+}
+
+.view-switcher .json-raw-editor > .code-editor {
+    height: 100%;
+    width: 100%;
+}
